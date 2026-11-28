@@ -1,0 +1,2815 @@
+{
+  "swagger": "2.0",
+  "info": {
+    "title": "GetMattered",
+    "description": "GetMattered is an AI job agent. Find jobs that fit a candidate, score and tailor a resume, write a cover letter, and apply on the employer's own hiring system. An application counts as sent only when the employer confirms it.",
+    "version": "1.0",
+    "contact": {
+      "name": "GetMattered Support",
+      "url": "https://getmattered.com/docs",
+      "email": "support@getmattered.com"
+    }
+  },
+  "host": "api.getmattered.com",
+  "basePath": "/api/v1",
+  "schemes": [
+    "https"
+  ],
+  "consumes": [
+    "application/json"
+  ],
+  "produces": [
+    "application/json"
+  ],
+  "paths": {
+    "/developer/applications": {
+      "get": {
+        "summary": "List applications",
+        "description": "Your applications, newest first, with the same states as GET /developer/applications/{id}. Filter by status and since; page with cursor. Free.",
+        "operationId": "ListApplications",
+        "x-ms-visibility": "important",
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "minimum": 1,
+            "description": "The nextCursor of the page before. Omit it for the newest applications.",
+            "x-ms-summary": "Cursor"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "default": 20,
+            "description": "Applications per page, 1 to 50.",
+            "x-ms-summary": "Limit"
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "date-time",
+            "description": "Only applications started at or after this instant, ISO 8601.",
+            "x-ms-summary": "Since"
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "enum": [
+              "in_progress",
+              "held_for_review",
+              "needs_you",
+              "landed",
+              "held",
+              "not_landed"
+            ],
+            "description": "Only applications in this state. A filtered page may hold fewer items than limit; keep paging while nextCursor is not null.",
+            "x-ms-summary": "Status"
+          },
+          {
+            "name": "GetMattered-Candidate",
+            "in": "header",
+            "required": false,
+            "type": "string",
+            "description": "For a platform key only: the candidate the call is for, an ID that starts with cand_. Leave it empty to act for the account that owns the key.",
+            "x-ms-summary": "Candidate ID",
+            "x-ms-visibility": "advanced"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page of applications and the cursor for the next.",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "data": {
+                  "type": "object",
+                  "properties": {
+                    "applications": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "company": {
+                            "type": "string",
+                            "example": "Acme",
+                            "x-ms-summary": "Company",
+                            "description": "Company.",
+                            "x-nullable": true
+                          },
+                          "id": {
+                            "type": "integer",
+                            "description": "The application. The same posting always answers with the same id.",
+                            "example": 2481,
+                            "minimum": 1,
+                            "x-ms-summary": "Id"
+                          },
+                          "jobTitle": {
+                            "type": "string",
+                            "example": "Senior Frontend Engineer",
+                            "x-ms-summary": "Job Title",
+                            "description": "Job Title.",
+                            "x-nullable": true
+                          },
+                          "landedEvidence": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "receipt",
+                                "screenshot"
+                              ],
+                              "description": "Who authored the evidence that this application reached the employer. receipt = the employer emailed a confirmation linked to this row. screenshot = a review of the stored post-submit screenshot read the employer's OWN confirmation page. Both are the other side's answer and both count as a proven landing; a row may hold either or both.",
+                              "example": "screenshot"
+                            },
+                            "description": "The employer's own proof the application landed: receipt (their email) and screenshot (their confirmation page). Empty unless status is landed.",
+                            "x-ms-summary": "Landed Evidence"
+                          },
+                          "postingUrl": {
+                            "type": "string",
+                            "example": "https://job-boards.greenhouse.io/acme/jobs/4012345",
+                            "x-ms-summary": "Posting Url",
+                            "description": "Posting Url.",
+                            "x-nullable": true
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "in_progress",
+                              "held_for_review",
+                              "needs_you",
+                              "landed",
+                              "held",
+                              "not_landed"
+                            ],
+                            "description": "in_progress: GetMattered is preparing or sending it, or it was sent and the employer has not confirmed it yet. held_for_review: ready, and waiting for the account owner to approve it in GetMattered. needs_you: waiting on the account owner for something else. landed: the employer confirmed it, by their own email or their confirmation page; landedEvidence says which. held: it stopped, and a mail may be the employer's answer, so GetMattered will not send it again; do not retry. not_landed: it stopped without the employer confirming it. Calling apply again for a stopped posting sends it again, except a held one or one the owner cancelled.",
+                            "example": "in_progress",
+                            "x-ms-summary": "Status"
+                          },
+                          "tokens": {
+                            "type": "integer",
+                            "description": "Tokens the call that started this application has spent on it so far, the request fee included. 0 for an application started in GetMattered.",
+                            "example": 22130,
+                            "x-ms-summary": "Tokens"
+                          },
+                          "trackingUrl": {
+                            "type": "string",
+                            "format": "uri",
+                            "description": "The application's page in GetMattered, behind the account owner's sign-in. Null for a candidate's application: candidates have no GetMattered sign-in.",
+                            "example": "https://getmattered.com/dashboard/applications/2481",
+                            "x-ms-summary": "Tracking Url",
+                            "x-nullable": true
+                          }
+                        },
+                        "required": [
+                          "company",
+                          "id",
+                          "jobTitle",
+                          "landedEvidence",
+                          "postingUrl",
+                          "status",
+                          "tokens",
+                          "trackingUrl"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "x-ms-summary": "Applications",
+                      "description": "Applications."
+                    },
+                    "nextCursor": {
+                      "type": "integer",
+                      "description": "Pass it as cursor for the next, older page. Null when nothing older is left.",
+                      "example": 2461,
+                      "minimum": 1,
+                      "x-ms-summary": "Next Cursor",
+                      "x-nullable": true
+                    }
+                  },
+                  "required": [
+                    "applications",
+                    "nextCursor"
+                  ],
+                  "additionalProperties": false,
+                  "x-ms-summary": "Data",
+                  "description": "Data."
+                },
+                "meta": {
+                  "type": "object",
+                  "properties": {
+                    "duration": {
+                      "type": "number",
+                      "minimum": 0,
+                      "description": "Request duration in milliseconds.",
+                      "example": 150,
+                      "x-ms-summary": "Duration"
+                    },
+                    "performance": {
+                      "type": "object",
+                      "properties": {
+                        "dbQueries": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "x-ms-summary": "Db Queries",
+                          "description": "Db Queries."
+                        },
+                        "totalDbTime": {
+                          "type": "number",
+                          "minimum": 0,
+                          "x-ms-summary": "Total Db Time",
+                          "description": "Total Db Time."
+                        }
+                      },
+                      "description": "Performance metrics (preview/local only).",
+                      "x-ms-summary": "Performance"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Unique request identifier.",
+                      "example": "req_abc123",
+                      "x-ms-summary": "Request Id"
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "ISO 8601 timestamp.",
+                      "example": "2026-11-17T12:00:00.000Z",
+                      "x-ms-summary": "Timestamp"
+                    },
+                    "version": {
+                      "type": "string",
+                      "description": "API version.",
+                      "example": "v1",
+                      "x-ms-summary": "Version"
+                    }
+                  },
+                  "x-ms-summary": "Meta",
+                  "description": "Meta."
+                },
+                "success": {
+                  "type": "boolean",
+                  "x-ms-summary": "Success",
+                  "description": "Success."
+                }
+              },
+              "required": [
+                "data",
+                "success"
+              ],
+              "additionalProperties": false,
+              "description": "Successful API response."
+            }
+          }
+        }
+      }
+    },
+    "/developer/applications/{id}": {
+      "get": {
+        "summary": "Get application",
+        "description": "Where one of your applications stands. landed only when the employer confirmed it, by their own email or their confirmation page. Free.",
+        "operationId": "GetApplication",
+        "x-ms-visibility": "important",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "integer",
+            "minimum": 1,
+            "description": "The application id POST /developer/apply answered with.",
+            "x-ms-summary": "Id",
+            "x-ms-url-encoding": "single"
+          },
+          {
+            "name": "GetMattered-Candidate",
+            "in": "header",
+            "required": false,
+            "type": "string",
+            "description": "For a platform key only: the candidate the call is for, an ID that starts with cand_. Leave it empty to act for the account that owns the key.",
+            "x-ms-summary": "Candidate ID",
+            "x-ms-visibility": "advanced"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The application's status, the employer's proof and the tokens spent.",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "data": {
+                  "type": "object",
+                  "properties": {
+                    "company": {
+                      "type": "string",
+                      "example": "Acme",
+                      "x-ms-summary": "Company",
+                      "description": "Company.",
+                      "x-nullable": true
+                    },
+                    "id": {
+                      "type": "integer",
+                      "description": "The application. The same posting always answers with the same id.",
+                      "example": 2481,
+                      "minimum": 1,
+                      "x-ms-summary": "Id"
+                    },
+                    "jobTitle": {
+                      "type": "string",
+                      "example": "Senior Frontend Engineer",
+                      "x-ms-summary": "Job Title",
+                      "description": "Job Title.",
+                      "x-nullable": true
+                    },
+                    "landedEvidence": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "receipt",
+                          "screenshot"
+                        ],
+                        "description": "Who authored the evidence that this application reached the employer. receipt = the employer emailed a confirmation linked to this row. screenshot = a review of the stored post-submit screenshot read the employer's OWN confirmation page. Both are the other side's answer and both count as a proven landing; a row may hold either or both.",
+                        "example": "screenshot"
+                      },
+                      "description": "The employer's own proof the application landed: receipt (their email) and screenshot (their confirmation page). Empty unless status is landed.",
+                      "x-ms-summary": "Landed Evidence"
+                    },
+                    "postingUrl": {
+                      "type": "string",
+                      "example": "https://job-boards.greenhouse.io/acme/jobs/4012345",
+                      "x-ms-summary": "Posting Url",
+                      "description": "Posting Url.",
+                      "x-nullable": true
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "in_progress",
+                        "held_for_review",
+                        "needs_you",
+                        "landed",
+                        "held",
+                        "not_landed"
+                      ],
+                      "description": "in_progress: GetMattered is preparing or sending it, or it was sent and the employer has not confirmed it yet. held_for_review: ready, and waiting for the account owner to approve it in GetMattered. needs_you: waiting on the account owner for something else. landed: the employer confirmed it, by their own email or their confirmation page; landedEvidence says which. held: it stopped, and a mail may be the employer's answer, so GetMattered will not send it again; do not retry. not_landed: it stopped without the employer confirming it. Calling apply again for a stopped posting sends it again, except a held one or one the owner cancelled.",
+                      "example": "in_progress",
+                      "x-ms-summary": "Status"
+                    },
+                    "tokens": {
+                      "type": "integer",
+                      "description": "Tokens the call that started this application has spent on it so far, the request fee included. 0 for an application started in GetMattered.",
+                      "example": 22130,
+                      "x-ms-summary": "Tokens"
+                    },
+                    "trackingUrl": {
+                      "type": "string",
+                      "format": "uri",
+                      "description": "The application's page in GetMattered, behind the account owner's sign-in. Null for a candidate's application: candidates have no GetMattered sign-in.",
+                      "example": "https://getmattered.com/dashboard/applications/2481",
+                      "x-ms-summary": "Tracking Url",
+                      "x-nullable": true
+                    }
+                  },
+                  "required": [
+                    "company",
+                    "id",
+                    "jobTitle",
+                    "landedEvidence",
+                    "postingUrl",
+                    "status",
+                    "tokens",
+                    "trackingUrl"
+                  ],
+                  "additionalProperties": false,
+                  "x-ms-summary": "Data",
+                  "description": "Data."
+                },
+                "meta": {
+                  "type": "object",
+                  "properties": {
+                    "duration": {
+                      "type": "number",
+                      "minimum": 0,
+                      "description": "Request duration in milliseconds.",
+                      "example": 150,
+                      "x-ms-summary": "Duration"
+                    },
+                    "performance": {
+                      "type": "object",
+                      "properties": {
+                        "dbQueries": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "x-ms-summary": "Db Queries",
+                          "description": "Db Queries."
+                        },
+                        "totalDbTime": {
+                          "type": "number",
+                          "minimum": 0,
+                          "x-ms-summary": "Total Db Time",
+                          "description": "Total Db Time."
+                        }
+                      },
+                      "description": "Performance metrics (preview/local only).",
+                      "x-ms-summary": "Performance"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Unique request identifier.",
+                      "example": "req_abc123",
+                      "x-ms-summary": "Request Id"
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "ISO 8601 timestamp.",
+                      "example": "2026-11-17T12:00:00.000Z",
+                      "x-ms-summary": "Timestamp"
+                    },
+                    "version": {
+                      "type": "string",
+                      "description": "API version.",
+                      "example": "v1",
+                      "x-ms-summary": "Version"
+                    }
+                  },
+                  "x-ms-summary": "Meta",
+                  "description": "Meta."
+                },
+                "success": {
+                  "type": "boolean",
+                  "x-ms-summary": "Success",
+                  "description": "Success."
+                }
+              },
+              "required": [
+                "data",
+                "success"
+              ],
+              "additionalProperties": false,
+              "description": "Successful API response."
+            }
+          }
+        }
+      }
+    },
+    "/developer/applications/{id}/approve": {
+      "post": {
+        "summary": "Approve held application",
+        "description": "Needs a key made with the apply scope. Approves an application in held_for_review and sends it, the way the account owner approves it in GetMattered. An application GetMattered cannot send stays held or ends not_landed; the answer is its state after the approval. An application started in GetMattered answers 409 and is not sent: approve it there. An application started by API is sent on the API balance, never plan tokens. Free.",
+        "operationId": "ApproveApplication",
+        "x-ms-visibility": "important",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "integer",
+            "minimum": 1,
+            "description": "The application id POST /developer/apply answered with.",
+            "x-ms-summary": "Id",
+            "x-ms-url-encoding": "single"
+          },
+          {
+            "name": "GetMattered-Candidate",
+            "in": "header",
+            "required": false,
+            "type": "string",
+            "description": "For a platform key only: the candidate the call is for, an ID that starts with cand_. Leave it empty to act for the account that owns the key.",
+            "x-ms-summary": "Candidate ID",
+            "x-ms-visibility": "advanced"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The application after the approval.",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "data": {
+                  "type": "object",
+                  "properties": {
+                    "company": {
+                      "type": "string",
+                      "example": "Acme",
+                      "x-ms-summary": "Company",
+                      "description": "Company.",
+                      "x-nullable": true
+                    },
+                    "id": {
+                      "type": "integer",
+                      "description": "The application. The same posting always answers with the same id.",
+                      "example": 2481,
+                      "minimum": 1,
+                      "x-ms-summary": "Id"
+                    },
+                    "jobTitle": {
+                      "type": "string",
+                      "example": "Senior Frontend Engineer",
+                      "x-ms-summary": "Job Title",
+                      "description": "Job Title.",
+                      "x-nullable": true
+                    },
+                    "landedEvidence": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "receipt",
+                          "screenshot"
+                        ],
+                        "description": "Who authored the evidence that this application reached the employer. receipt = the employer emailed a confirmation linked to this row. screenshot = a review of the stored post-submit screenshot read the employer's OWN confirmation page. Both are the other side's answer and both count as a proven landing; a row may hold either or both.",
+                        "example": "screenshot"
+                      },
+                      "description": "The employer's own proof the application landed: receipt (their email) and screenshot (their confirmation page). Empty unless status is landed.",
+                      "x-ms-summary": "Landed Evidence"
+                    },
+                    "postingUrl": {
+                      "type": "string",
+                      "example": "https://job-boards.greenhouse.io/acme/jobs/4012345",
+                      "x-ms-summary": "Posting Url",
+                      "description": "Posting Url.",
+                      "x-nullable": true
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "in_progress",
+                        "held_for_review",
+                        "needs_you",
+                        "landed",
+                        "held",
+                        "not_landed"
+                      ],
+                      "description": "in_progress: GetMattered is preparing or sending it, or it was sent and the employer has not confirmed it yet. held_for_review: ready, and waiting for the account owner to approve it in GetMattered. needs_you: waiting on the account owner for something else. landed: the employer confirmed it, by their own email or their confirmation page; landedEvidence says which. held: it stopped, and a mail may be the employer's answer, so GetMattered will not send it again; do not retry. not_landed: it stopped without the employer confirming it. Calling apply again for a stopped posting sends it again, except a held one or one the owner cancelled.",
+                      "example": "in_progress",
+                      "x-ms-summary": "Status"
+                    },
+                    "tokens": {
+                      "type": "integer",
+                      "description": "Tokens the call that started this application has spent on it so far, the request fee included. 0 for an application started in GetMattered.",
+                      "example": 22130,
+                      "x-ms-summary": "Tokens"
+                    },
+                    "trackingUrl": {
+                      "type": "string",
+                      "format": "uri",
+                      "description": "The application's page in GetMattered, behind the account owner's sign-in. Null for a candidate's application: candidates have no GetMattered sign-in.",
+                      "example": "https://getmattered.com/dashboard/applications/2481",
+                      "x-ms-summary": "Tracking Url",
+                      "x-nullable": true
+                    }
+                  },
+                  "required": [
+                    "company",
+                    "id",
+                    "jobTitle",
+                    "landedEvidence",
+                    "postingUrl",
+                    "status",
+                    "tokens",
+                    "trackingUrl"
+                  ],
+                  "additionalProperties": false,
+                  "x-ms-summary": "Data",
+                  "description": "Data."
+                },
+                "meta": {
+                  "type": "object",
+                  "properties": {
+                    "duration": {
+                      "type": "number",
+                      "minimum": 0,
+                      "description": "Request duration in milliseconds.",
+                      "example": 150,
+                      "x-ms-summary": "Duration"
+                    },
+                    "performance": {
+                      "type": "object",
+                      "properties": {
+                        "dbQueries": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "x-ms-summary": "Db Queries",
+                          "description": "Db Queries."
+                        },
+                        "totalDbTime": {
+                          "type": "number",
+                          "minimum": 0,
+                          "x-ms-summary": "Total Db Time",
+                          "description": "Total Db Time."
+                        }
+                      },
+                      "description": "Performance metrics (preview/local only).",
+                      "x-ms-summary": "Performance"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Unique request identifier.",
+                      "example": "req_abc123",
+                      "x-ms-summary": "Request Id"
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "ISO 8601 timestamp.",
+                      "example": "2026-11-17T12:00:00.000Z",
+                      "x-ms-summary": "Timestamp"
+                    },
+                    "version": {
+                      "type": "string",
+                      "description": "API version.",
+                      "example": "v1",
+                      "x-ms-summary": "Version"
+                    }
+                  },
+                  "x-ms-summary": "Meta",
+                  "description": "Meta."
+                },
+                "success": {
+                  "type": "boolean",
+                  "x-ms-summary": "Success",
+                  "description": "Success."
+                }
+              },
+              "required": [
+                "data",
+                "success"
+              ],
+              "additionalProperties": false,
+              "description": "Successful API response."
+            }
+          }
+        }
+      }
+    },
+    "/developer/applications/{id}/cancel": {
+      "post": {
+        "summary": "Cancel application",
+        "description": "Needs a key made with the apply scope. Cancels an application that is queued, being prepared or held for review, before GetMattered starts sending it. 409 once sending started or the application ended. A cancelled application is never sent again by POST /developer/apply. Free.",
+        "operationId": "CancelApplication",
+        "x-ms-visibility": "advanced",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "integer",
+            "minimum": 1,
+            "description": "The application id POST /developer/apply answered with.",
+            "x-ms-summary": "Id",
+            "x-ms-url-encoding": "single"
+          },
+          {
+            "name": "GetMattered-Candidate",
+            "in": "header",
+            "required": false,
+            "type": "string",
+            "description": "For a platform key only: the candidate the call is for, an ID that starts with cand_. Leave it empty to act for the account that owns the key.",
+            "x-ms-summary": "Candidate ID",
+            "x-ms-visibility": "advanced"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The application after the cancel.",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "data": {
+                  "type": "object",
+                  "properties": {
+                    "company": {
+                      "type": "string",
+                      "example": "Acme",
+                      "x-ms-summary": "Company",
+                      "description": "Company.",
+                      "x-nullable": true
+                    },
+                    "id": {
+                      "type": "integer",
+                      "description": "The application. The same posting always answers with the same id.",
+                      "example": 2481,
+                      "minimum": 1,
+                      "x-ms-summary": "Id"
+                    },
+                    "jobTitle": {
+                      "type": "string",
+                      "example": "Senior Frontend Engineer",
+                      "x-ms-summary": "Job Title",
+                      "description": "Job Title.",
+                      "x-nullable": true
+                    },
+                    "landedEvidence": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "receipt",
+                          "screenshot"
+                        ],
+                        "description": "Who authored the evidence that this application reached the employer. receipt = the employer emailed a confirmation linked to this row. screenshot = a review of the stored post-submit screenshot read the employer's OWN confirmation page. Both are the other side's answer and both count as a proven landing; a row may hold either or both.",
+                        "example": "screenshot"
+                      },
+                      "description": "The employer's own proof the application landed: receipt (their email) and screenshot (their confirmation page). Empty unless status is landed.",
+                      "x-ms-summary": "Landed Evidence"
+                    },
+                    "postingUrl": {
+                      "type": "string",
+                      "example": "https://job-boards.greenhouse.io/acme/jobs/4012345",
+                      "x-ms-summary": "Posting Url",
+                      "description": "Posting Url.",
+                      "x-nullable": true
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "in_progress",
+                        "held_for_review",
+                        "needs_you",
+                        "landed",
+                        "held",
+                        "not_landed"
+                      ],
+                      "description": "in_progress: GetMattered is preparing or sending it, or it was sent and the employer has not confirmed it yet. held_for_review: ready, and waiting for the account owner to approve it in GetMattered. needs_you: waiting on the account owner for something else. landed: the employer confirmed it, by their own email or their confirmation page; landedEvidence says which. held: it stopped, and a mail may be the employer's answer, so GetMattered will not send it again; do not retry. not_landed: it stopped without the employer confirming it. Calling apply again for a stopped posting sends it again, except a held one or one the owner cancelled.",
+                      "example": "in_progress",
+                      "x-ms-summary": "Status"
+                    },
+                    "tokens": {
+                      "type": "integer",
+                      "description": "Tokens the call that started this application has spent on it so far, the request fee included. 0 for an application started in GetMattered.",
+                      "example": 22130,
+                      "x-ms-summary": "Tokens"
+                    },
+                    "trackingUrl": {
+                      "type": "string",
+                      "format": "uri",
+                      "description": "The application's page in GetMattered, behind the account owner's sign-in. Null for a candidate's application: candidates have no GetMattered sign-in.",
+                      "example": "https://getmattered.com/dashboard/applications/2481",
+                      "x-ms-summary": "Tracking Url",
+                      "x-nullable": true
+                    }
+                  },
+                  "required": [
+                    "company",
+                    "id",
+                    "jobTitle",
+                    "landedEvidence",
+                    "postingUrl",
+                    "status",
+                    "tokens",
+                    "trackingUrl"
+                  ],
+                  "additionalProperties": false,
+                  "x-ms-summary": "Data",
+                  "description": "Data."
+                },
+                "meta": {
+                  "type": "object",
+                  "properties": {
+                    "duration": {
+                      "type": "number",
+                      "minimum": 0,
+                      "description": "Request duration in milliseconds.",
+                      "example": 150,
+                      "x-ms-summary": "Duration"
+                    },
+                    "performance": {
+                      "type": "object",
+                      "properties": {
+                        "dbQueries": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "x-ms-summary": "Db Queries",
+                          "description": "Db Queries."
+                        },
+                        "totalDbTime": {
+                          "type": "number",
+                          "minimum": 0,
+                          "x-ms-summary": "Total Db Time",
+                          "description": "Total Db Time."
+                        }
+                      },
+                      "description": "Performance metrics (preview/local only).",
+                      "x-ms-summary": "Performance"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Unique request identifier.",
+                      "example": "req_abc123",
+                      "x-ms-summary": "Request Id"
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "ISO 8601 timestamp.",
+                      "example": "2026-11-17T12:00:00.000Z",
+                      "x-ms-summary": "Timestamp"
+                    },
+                    "version": {
+                      "type": "string",
+                      "description": "API version.",
+                      "example": "v1",
+                      "x-ms-summary": "Version"
+                    }
+                  },
+                  "x-ms-summary": "Meta",
+                  "description": "Meta."
+                },
+                "success": {
+                  "type": "boolean",
+                  "x-ms-summary": "Success",
+                  "description": "Success."
+                }
+              },
+              "required": [
+                "data",
+                "success"
+              ],
+              "additionalProperties": false,
+              "description": "Successful API response."
+            }
+          }
+        }
+      }
+    },
+    "/developer/apply": {
+      "post": {
+        "summary": "Apply to job posting",
+        "description": "Needs a key made with the apply scope. Applies to one job posting for the key owner's own account, or for one of your candidates with the GetMattered-Candidate header (a key that also has the candidates scope), the way GetMattered applies from the app: it resolves the link to the employer's posting, prepares the application and sends it, or holds it for approval. Answers at once; read the outcome from GET /developer/applications/{id} with the same header. The same posting twice answers with the same application. A stopped application starts again, except one held or one that was cancelled. It spends your API balance, never the app plan, for your candidates too, and needs 40,000 API tokens there for each application in progress across you and your candidates, plus this one, to start; a running application finishes even if it takes the balance below zero, and the next call is refused until a top-up. At most 5 applications started by API are in progress at once for one person (you or...",
+        "operationId": "ApplyToJob",
+        "x-ms-visibility": "important",
+        "parameters": [
+          {
+            "name": "GetMattered-Candidate",
+            "in": "header",
+            "required": false,
+            "type": "string",
+            "description": "For a platform key only: the candidate the call is for, an ID that starts with cand_. Leave it empty to act for the account that owns the key.",
+            "x-ms-summary": "Candidate ID",
+            "x-ms-visibility": "advanced"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "type": "object",
+              "properties": {
+                "mode": {
+                  "type": "string",
+                  "enum": [
+                    "auto",
+                    "review"
+                  ],
+                  "description": "auto sends once the application is ready. review holds it for the account owner to approve in GetMattered. Omitted, the account's own setting decides, and auto never overrides an account set to review.",
+                  "example": "auto",
+                  "x-ms-summary": "Mode"
+                },
+                "postingUrl": {
+                  "type": "string",
+                  "maxLength": 2048,
+                  "format": "uri",
+                  "description": "The job posting to apply to: the employer's own posting, or a job-board link to it. GetMattered applies only on the hiring systems it supports.",
+                  "example": "https://job-boards.greenhouse.io/acme/jobs/4012345",
+                  "x-ms-summary": "Posting Url"
+                }
+              },
+              "required": [
+                "postingUrl"
+              ],
+              "additionalProperties": false
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "The application, started now or found from an earlier call.",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "data": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "integer",
+                      "description": "The application. The same posting always answers with the same id.",
+                      "example": 2481,
+                      "minimum": 1,
+                      "x-ms-summary": "Id"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "in_progress",
+                        "held_for_review",
+                        "needs_you",
+                        "landed",
+                        "held",
+                        "not_landed"
+                      ],
+                      "description": "in_progress: GetMattered is preparing or sending it, or it was sent and the employer has not confirmed it yet. held_for_review: ready, and waiting for the account owner to approve it in GetMattered. needs_you: waiting on the account owner for something else. landed: the employer confirmed it, by their own email or their confirmation page; landedEvidence says which. held: it stopped, and a mail may be the employer's answer, so GetMattered will not send it again; do not retry. not_landed: it stopped without the employer confirming it. Calling apply again for a stopped posting sends it again, except a held one or one the owner cancelled.",
+                      "example": "in_progress",
+                      "x-ms-summary": "Status"
+                    },
+                    "trackingUrl": {
+                      "type": "string",
+                      "format": "uri",
+                      "description": "The application's page in GetMattered, behind the account owner's sign-in. Null for a candidate's application: candidates have no GetMattered sign-in.",
+                      "example": "https://getmattered.com/dashboard/applications/2481",
+                      "x-ms-summary": "Tracking Url",
+                      "x-nullable": true
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "status",
+                    "trackingUrl"
+                  ],
+                  "additionalProperties": false,
+                  "x-ms-summary": "Data",
+                  "description": "Data."
+                },
+                "meta": {
+                  "type": "object",
+                  "properties": {
+                    "duration": {
+                      "type": "number",
+                      "minimum": 0,
+                      "description": "Request duration in milliseconds.",
+                      "example": 150,
+                      "x-ms-summary": "Duration"
+                    },
+                    "performance": {
+                      "type": "object",
+                      "properties": {
+                        "dbQueries": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "x-ms-summary": "Db Queries",
+                          "description": "Db Queries."
+                        },
+                        "totalDbTime": {
+                          "type": "number",
+                          "minimum": 0,
+                          "x-ms-summary": "Total Db Time",
+                          "description": "Total Db Time."
+                        }
+                      },
+                      "description": "Performance metrics (preview/local only).",
+                      "x-ms-summary": "Performance"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Unique request identifier.",
+                      "example": "req_abc123",
+                      "x-ms-summary": "Request Id"
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "ISO 8601 timestamp.",
+                      "example": "2026-11-17T12:00:00.000Z",
+                      "x-ms-summary": "Timestamp"
+                    },
+                    "version": {
+                      "type": "string",
+                      "description": "API version.",
+                      "example": "v1",
+                      "x-ms-summary": "Version"
+                    }
+                  },
+                  "x-ms-summary": "Meta",
+                  "description": "Meta."
+                },
+                "success": {
+                  "type": "boolean",
+                  "x-ms-summary": "Success",
+                  "description": "Success."
+                }
+              },
+              "required": [
+                "data",
+                "success"
+              ],
+              "additionalProperties": false,
+              "description": "Successful API response."
+            }
+          }
+        }
+      }
+    },
+    "/developer/ats-score": {
+      "post": {
+        "summary": "Score resume for ATS",
+        "description": "Scores resume text for ATS compatibility, against a job posting when one is sent. Spends the tokens it uses plus the request fee, recorded as ats_score.",
+        "operationId": "ScoreResume",
+        "x-ms-visibility": "important",
+        "parameters": [
+          {
+            "name": "GetMattered-Candidate",
+            "in": "header",
+            "required": false,
+            "type": "string",
+            "description": "For a platform key only: the candidate the call is for, an ID that starts with cand_. Leave it empty to act for the account that owns the key.",
+            "x-ms-summary": "Candidate ID",
+            "x-ms-visibility": "advanced"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "type": "object",
+              "properties": {
+                "jobDescription": {
+                  "type": "string",
+                  "minLength": 50,
+                  "maxLength": 50000,
+                  "description": "The job posting to score against. Omit it for general ATS compatibility.",
+                  "example": "We are hiring a Senior Frontend Engineer with React, TypeScript and GraphQL experience to own our design system...",
+                  "x-ms-summary": "Job Description"
+                },
+                "resumeText": {
+                  "type": "string",
+                  "minLength": 50,
+                  "maxLength": 50000,
+                  "description": "The resume as plain text or Markdown, 50 to 50,000 characters.",
+                  "example": "Jane Doe\nSenior Software Engineer\n6 years building React and TypeScript apps at Acme. Led the move to Next.js...",
+                  "x-ms-summary": "Resume Text"
+                }
+              },
+              "required": [
+                "resumeText"
+              ],
+              "additionalProperties": false
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The ATS score, matched and missing keywords, section scores and suggestions.",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "data": {
+                  "type": "object",
+                  "properties": {
+                    "overallScore": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 100,
+                      "description": "Overall ATS compatibility score (0-100).",
+                      "example": 72,
+                      "x-ms-summary": "Overall Score"
+                    },
+                    "keywordMatches": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Keywords found in the resume that match the job description.",
+                      "x-ms-summary": "Keyword Matches"
+                    },
+                    "missingKeywords": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Important keywords from the job description missing from the resume.",
+                      "x-ms-summary": "Missing Keywords"
+                    },
+                    "sectionScores": {
+                      "type": "object",
+                      "properties": {
+                        "skills": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 100,
+                          "x-ms-summary": "Skills",
+                          "description": "Skills."
+                        },
+                        "experience": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 100,
+                          "x-ms-summary": "Experience",
+                          "description": "Experience."
+                        },
+                        "education": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 100,
+                          "x-ms-summary": "Education",
+                          "description": "Education."
+                        },
+                        "formatting": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 100,
+                          "x-ms-summary": "Formatting",
+                          "description": "Formatting."
+                        },
+                        "keywords": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 100,
+                          "x-ms-summary": "Keywords",
+                          "description": "Keywords."
+                        }
+                      },
+                      "required": [
+                        "skills",
+                        "experience",
+                        "education",
+                        "formatting",
+                        "keywords"
+                      ],
+                      "additionalProperties": false,
+                      "description": "Per-section ATS sub-scores derived from the analysis.",
+                      "x-ms-summary": "Section Scores"
+                    },
+                    "suggestions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Actionable improvement suggestions.",
+                      "x-ms-summary": "Suggestions"
+                    },
+                    "usage": {
+                      "type": "object",
+                      "properties": {
+                        "tokens": {
+                          "type": "integer",
+                          "description": "The tokens this call spent from the key owner's account: the work it ran plus the request fee.",
+                          "example": 450,
+                          "x-ms-summary": "Tokens"
+                        }
+                      },
+                      "required": [
+                        "tokens"
+                      ],
+                      "additionalProperties": false,
+                      "x-ms-summary": "Usage",
+                      "description": "Usage."
+                    }
+                  },
+                  "required": [
+                    "overallScore",
+                    "keywordMatches",
+                    "missingKeywords",
+                    "sectionScores",
+                    "suggestions",
+                    "usage"
+                  ],
+                  "additionalProperties": false,
+                  "x-ms-summary": "Data",
+                  "description": "Data."
+                },
+                "meta": {
+                  "type": "object",
+                  "properties": {
+                    "duration": {
+                      "type": "number",
+                      "minimum": 0,
+                      "description": "Request duration in milliseconds.",
+                      "example": 150,
+                      "x-ms-summary": "Duration"
+                    },
+                    "performance": {
+                      "type": "object",
+                      "properties": {
+                        "dbQueries": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "x-ms-summary": "Db Queries",
+                          "description": "Db Queries."
+                        },
+                        "totalDbTime": {
+                          "type": "number",
+                          "minimum": 0,
+                          "x-ms-summary": "Total Db Time",
+                          "description": "Total Db Time."
+                        }
+                      },
+                      "description": "Performance metrics (preview/local only).",
+                      "x-ms-summary": "Performance"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Unique request identifier.",
+                      "example": "req_abc123",
+                      "x-ms-summary": "Request Id"
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "ISO 8601 timestamp.",
+                      "example": "2026-11-17T12:00:00.000Z",
+                      "x-ms-summary": "Timestamp"
+                    },
+                    "version": {
+                      "type": "string",
+                      "description": "API version.",
+                      "example": "v1",
+                      "x-ms-summary": "Version"
+                    }
+                  },
+                  "x-ms-summary": "Meta",
+                  "description": "Meta."
+                },
+                "success": {
+                  "type": "boolean",
+                  "x-ms-summary": "Success",
+                  "description": "Success."
+                }
+              },
+              "required": [
+                "data",
+                "success"
+              ],
+              "additionalProperties": false,
+              "description": "Successful API response."
+            }
+          }
+        }
+      }
+    },
+    "/developer/balance": {
+      "get": {
+        "summary": "Get API balance",
+        "description": "The API tokens your account can spend now. API calls spend this balance, never your GetMattered plan. Free.",
+        "operationId": "GetBalance",
+        "x-ms-visibility": "advanced",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The API balance.",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "data": {
+                  "type": "object",
+                  "properties": {
+                    "balance": {
+                      "type": "integer",
+                      "description": "The API tokens the account can spend now. Below zero after a running application finished past the end of the balance; the next call is refused until a top-up.",
+                      "example": 1250000,
+                      "x-ms-summary": "Balance"
+                    },
+                    "currency": {
+                      "type": "string",
+                      "enum": [
+                        "tokens"
+                      ],
+                      "x-ms-summary": "Currency",
+                      "description": "Currency."
+                    }
+                  },
+                  "required": [
+                    "balance",
+                    "currency"
+                  ],
+                  "additionalProperties": false,
+                  "x-ms-summary": "Data",
+                  "description": "Data."
+                },
+                "meta": {
+                  "type": "object",
+                  "properties": {
+                    "duration": {
+                      "type": "number",
+                      "minimum": 0,
+                      "description": "Request duration in milliseconds.",
+                      "example": 150,
+                      "x-ms-summary": "Duration"
+                    },
+                    "performance": {
+                      "type": "object",
+                      "properties": {
+                        "dbQueries": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "x-ms-summary": "Db Queries",
+                          "description": "Db Queries."
+                        },
+                        "totalDbTime": {
+                          "type": "number",
+                          "minimum": 0,
+                          "x-ms-summary": "Total Db Time",
+                          "description": "Total Db Time."
+                        }
+                      },
+                      "description": "Performance metrics (preview/local only).",
+                      "x-ms-summary": "Performance"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Unique request identifier.",
+                      "example": "req_abc123",
+                      "x-ms-summary": "Request Id"
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "ISO 8601 timestamp.",
+                      "example": "2026-11-17T12:00:00.000Z",
+                      "x-ms-summary": "Timestamp"
+                    },
+                    "version": {
+                      "type": "string",
+                      "description": "API version.",
+                      "example": "v1",
+                      "x-ms-summary": "Version"
+                    }
+                  },
+                  "x-ms-summary": "Meta",
+                  "description": "Meta."
+                },
+                "success": {
+                  "type": "boolean",
+                  "x-ms-summary": "Success",
+                  "description": "Success."
+                }
+              },
+              "required": [
+                "data",
+                "success"
+              ],
+              "additionalProperties": false,
+              "description": "Successful API response."
+            }
+          }
+        }
+      }
+    },
+    "/developer/cover-letter": {
+      "post": {
+        "summary": "Write cover letter",
+        "description": "Writes a first-person cover letter for a job posting from the resume. Spends the tokens it uses plus the request fee, recorded as cover_letter.",
+        "operationId": "WriteCoverLetter",
+        "x-ms-visibility": "important",
+        "parameters": [
+          {
+            "name": "GetMattered-Candidate",
+            "in": "header",
+            "required": false,
+            "type": "string",
+            "description": "For a platform key only: the candidate the call is for, an ID that starts with cand_. Leave it empty to act for the account that owns the key.",
+            "x-ms-summary": "Candidate ID",
+            "x-ms-visibility": "advanced"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "type": "object",
+              "properties": {
+                "candidateName": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200,
+                  "description": "The name the letter is signed with. Omit it to use the name on the resume.",
+                  "example": "Jane Doe",
+                  "x-ms-summary": "Candidate Name"
+                },
+                "companyName": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200,
+                  "description": "The hiring company.",
+                  "example": "Acme",
+                  "x-ms-summary": "Company Name"
+                },
+                "jobDescription": {
+                  "type": "string",
+                  "minLength": 50,
+                  "maxLength": 50000,
+                  "description": "The job posting text, 50 to 50,000 characters.",
+                  "example": "We are hiring a Senior Frontend Engineer with React, TypeScript and GraphQL experience to own our design system...",
+                  "x-ms-summary": "Job Description"
+                },
+                "jobTitle": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200,
+                  "description": "The job title of the posting.",
+                  "example": "Senior Frontend Engineer",
+                  "x-ms-summary": "Job Title"
+                },
+                "resumeText": {
+                  "type": "string",
+                  "minLength": 50,
+                  "maxLength": 50000,
+                  "description": "The resume as plain text or Markdown, 50 to 50,000 characters.",
+                  "example": "Jane Doe\nSenior Software Engineer\n6 years building React and TypeScript apps at Acme. Led the move to Next.js...",
+                  "x-ms-summary": "Resume Text"
+                }
+              },
+              "required": [
+                "companyName",
+                "jobDescription",
+                "jobTitle",
+                "resumeText"
+              ],
+              "additionalProperties": false
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The cover letter and the themes it leads with.",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "data": {
+                  "type": "object",
+                  "properties": {
+                    "coverLetter": {
+                      "type": "string",
+                      "description": "The cover letter, plain text.",
+                      "x-ms-summary": "Cover Letter"
+                    },
+                    "keyThemes": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "The themes the letter leads with.",
+                      "x-ms-summary": "Key Themes"
+                    },
+                    "usage": {
+                      "type": "object",
+                      "properties": {
+                        "tokens": {
+                          "type": "integer",
+                          "description": "The tokens this call spent from the key owner's account: the work it ran plus the request fee.",
+                          "example": 450,
+                          "x-ms-summary": "Tokens"
+                        }
+                      },
+                      "required": [
+                        "tokens"
+                      ],
+                      "additionalProperties": false,
+                      "x-ms-summary": "Usage",
+                      "description": "Usage."
+                    }
+                  },
+                  "required": [
+                    "coverLetter",
+                    "keyThemes",
+                    "usage"
+                  ],
+                  "additionalProperties": false,
+                  "x-ms-summary": "Data",
+                  "description": "Data."
+                },
+                "meta": {
+                  "type": "object",
+                  "properties": {
+                    "duration": {
+                      "type": "number",
+                      "minimum": 0,
+                      "description": "Request duration in milliseconds.",
+                      "example": 150,
+                      "x-ms-summary": "Duration"
+                    },
+                    "performance": {
+                      "type": "object",
+                      "properties": {
+                        "dbQueries": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "x-ms-summary": "Db Queries",
+                          "description": "Db Queries."
+                        },
+                        "totalDbTime": {
+                          "type": "number",
+                          "minimum": 0,
+                          "x-ms-summary": "Total Db Time",
+                          "description": "Total Db Time."
+                        }
+                      },
+                      "description": "Performance metrics (preview/local only).",
+                      "x-ms-summary": "Performance"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Unique request identifier.",
+                      "example": "req_abc123",
+                      "x-ms-summary": "Request Id"
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "ISO 8601 timestamp.",
+                      "example": "2026-11-17T12:00:00.000Z",
+                      "x-ms-summary": "Timestamp"
+                    },
+                    "version": {
+                      "type": "string",
+                      "description": "API version.",
+                      "example": "v1",
+                      "x-ms-summary": "Version"
+                    }
+                  },
+                  "x-ms-summary": "Meta",
+                  "description": "Meta."
+                },
+                "success": {
+                  "type": "boolean",
+                  "x-ms-summary": "Success",
+                  "description": "Success."
+                }
+              },
+              "required": [
+                "data",
+                "success"
+              ],
+              "additionalProperties": false,
+              "description": "Successful API response."
+            }
+          }
+        }
+      }
+    },
+    "/developer/jobs/{id}": {
+      "get": {
+        "summary": "Get job",
+        "description": "One of the candidate's matches in full: description, pay, fit and whether GetMattered can apply to it (canSend). Free.",
+        "operationId": "GetJob",
+        "x-ms-visibility": "important",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "integer",
+            "minimum": 1,
+            "description": "The match id from GET /developer/jobs/matches or a search jobMatchId.",
+            "x-ms-summary": "Id",
+            "x-ms-url-encoding": "single"
+          },
+          {
+            "name": "GetMattered-Candidate",
+            "in": "header",
+            "required": false,
+            "type": "string",
+            "description": "For a platform key only: the candidate the call is for, an ID that starts with cand_. Leave it empty to act for the account that owns the key.",
+            "x-ms-summary": "Candidate ID",
+            "x-ms-visibility": "advanced"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The match.",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "data": {
+                  "type": "object",
+                  "properties": {
+                    "canSend": {
+                      "type": "boolean",
+                      "description": "True when GetMattered can send an application for this match. False for a job it cannot send, such as a job-board posting with no employer posting GetMattered sends on.",
+                      "example": true,
+                      "x-ms-summary": "Can Send"
+                    },
+                    "company": {
+                      "type": "string",
+                      "x-ms-summary": "Company",
+                      "description": "Company.",
+                      "x-nullable": true
+                    },
+                    "companyLogoUrl": {
+                      "type": "string",
+                      "x-ms-summary": "Company Logo Url",
+                      "description": "Company Logo Url.",
+                      "x-nullable": true
+                    },
+                    "description": {
+                      "type": "string",
+                      "x-ms-summary": "Description",
+                      "description": "Description.",
+                      "x-nullable": true
+                    },
+                    "extractedSkills": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "x-ms-summary": "Extracted Skills",
+                      "description": "Extracted Skills.",
+                      "x-nullable": true
+                    },
+                    "id": {
+                      "type": "integer",
+                      "x-ms-summary": "Id",
+                      "description": "Id."
+                    },
+                    "jobType": {
+                      "type": "string",
+                      "x-ms-summary": "Job Type",
+                      "description": "Job Type.",
+                      "x-nullable": true
+                    },
+                    "location": {
+                      "type": "string",
+                      "x-ms-summary": "Location",
+                      "description": "Location.",
+                      "x-nullable": true
+                    },
+                    "matchScore": {
+                      "type": "number",
+                      "x-ms-summary": "Match Score",
+                      "description": "Match Score.",
+                      "x-nullable": true
+                    },
+                    "postedAt": {
+                      "type": "string",
+                      "x-ms-summary": "Posted At",
+                      "description": "Posted At.",
+                      "x-nullable": true
+                    },
+                    "salary": {
+                      "type": "string",
+                      "x-ms-summary": "Salary",
+                      "description": "Salary.",
+                      "x-nullable": true
+                    },
+                    "salaryCurrency": {
+                      "type": "string",
+                      "description": "ISO-4217 currency code of the original (pre-normalization) salary range (USD, EUR, GBP, ...). Null when no salary was reported.",
+                      "example": "USD",
+                      "x-ms-summary": "Salary Currency",
+                      "x-nullable": true
+                    },
+                    "salaryMaxUsd": {
+                      "type": "integer",
+                      "description": "Upper bound of the listing salary range normalized to USD/year. Null when no parseable salary range exists.",
+                      "example": 180000,
+                      "x-ms-summary": "Salary Max Usd",
+                      "x-nullable": true
+                    },
+                    "salaryMinUsd": {
+                      "type": "integer",
+                      "description": "Lower bound of the listing salary range normalized to USD/year. Null when no parseable salary range exists.",
+                      "example": 120000,
+                      "x-ms-summary": "Salary Min Usd",
+                      "x-nullable": true
+                    },
+                    "title": {
+                      "type": "string",
+                      "x-ms-summary": "Title",
+                      "description": "Title."
+                    },
+                    "url": {
+                      "type": "string",
+                      "x-ms-summary": "Url",
+                      "description": "Url."
+                    },
+                    "visaSponsorship": {
+                      "type": "string",
+                      "x-ms-summary": "Visa Sponsorship",
+                      "description": "Visa Sponsorship.",
+                      "x-nullable": true
+                    },
+                    "whyGoodFit": {
+                      "type": "string",
+                      "description": "Enrichment-v2: one-paragraph (<=280 chars) neutral third-person blurb describing why a generic candidate might want this role. Null when the description is too thin.",
+                      "example": "Remote-first Series B fintech with strong mentorship, modern TypeScript stack, and paid conference budget. Limited on-call and a small team where individual impact is high.",
+                      "x-ms-summary": "Why Good Fit",
+                      "x-nullable": true
+                    },
+                    "workArrangement": {
+                      "type": "string",
+                      "description": "Canonical work-arrangement enum (remote_global / remote_country / remote_region / hybrid / onsite / unknown). Drives the \"Remote\" chip + filter. Null only when enrichment hasn't run yet.",
+                      "example": "remote_global",
+                      "x-ms-summary": "Work Arrangement",
+                      "x-nullable": true
+                    }
+                  },
+                  "required": [
+                    "company",
+                    "companyLogoUrl",
+                    "description",
+                    "extractedSkills",
+                    "id",
+                    "jobType",
+                    "location",
+                    "matchScore",
+                    "postedAt",
+                    "salary",
+                    "salaryCurrency",
+                    "salaryMaxUsd",
+                    "salaryMinUsd",
+                    "title",
+                    "url",
+                    "visaSponsorship",
+                    "whyGoodFit",
+                    "workArrangement"
+                  ],
+                  "x-ms-summary": "Data",
+                  "description": "Data."
+                },
+                "meta": {
+                  "type": "object",
+                  "properties": {
+                    "duration": {
+                      "type": "number",
+                      "minimum": 0,
+                      "description": "Request duration in milliseconds.",
+                      "example": 150,
+                      "x-ms-summary": "Duration"
+                    },
+                    "performance": {
+                      "type": "object",
+                      "properties": {
+                        "dbQueries": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "x-ms-summary": "Db Queries",
+                          "description": "Db Queries."
+                        },
+                        "totalDbTime": {
+                          "type": "number",
+                          "minimum": 0,
+                          "x-ms-summary": "Total Db Time",
+                          "description": "Total Db Time."
+                        }
+                      },
+                      "description": "Performance metrics (preview/local only).",
+                      "x-ms-summary": "Performance"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Unique request identifier.",
+                      "example": "req_abc123",
+                      "x-ms-summary": "Request Id"
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "ISO 8601 timestamp.",
+                      "example": "2026-11-17T12:00:00.000Z",
+                      "x-ms-summary": "Timestamp"
+                    },
+                    "version": {
+                      "type": "string",
+                      "description": "API version.",
+                      "example": "v1",
+                      "x-ms-summary": "Version"
+                    }
+                  },
+                  "x-ms-summary": "Meta",
+                  "description": "Meta."
+                },
+                "success": {
+                  "type": "boolean",
+                  "x-ms-summary": "Success",
+                  "description": "Success."
+                }
+              },
+              "required": [
+                "data",
+                "success"
+              ],
+              "additionalProperties": false,
+              "description": "Successful API response."
+            }
+          }
+        }
+      }
+    },
+    "/developer/jobs/matches": {
+      "get": {
+        "summary": "List job matches",
+        "description": "The candidate's matches: the jobs GetMattered found for their preferences and has not shown as decided, best fit first, the deck the candidate sees in the app. Reading it changes nothing. Free.",
+        "operationId": "ListMatches",
+        "x-ms-visibility": "important",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "default": 20,
+            "description": "Matches per page, 1 to 50.",
+            "x-ms-summary": "Limit"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20,
+            "default": 1,
+            "description": "The page, from 1 to 20.",
+            "x-ms-summary": "Page"
+          },
+          {
+            "name": "GetMattered-Candidate",
+            "in": "header",
+            "required": false,
+            "type": "string",
+            "description": "For a platform key only: the candidate the call is for, an ID that starts with cand_. Leave it empty to act for the account that owns the key.",
+            "x-ms-summary": "Candidate ID",
+            "x-ms-visibility": "advanced"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page of matches.",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "data": {
+                  "type": "object",
+                  "properties": {
+                    "hasMore": {
+                      "type": "boolean",
+                      "description": "True when the next page holds more matches.",
+                      "x-ms-summary": "Has More"
+                    },
+                    "matches": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "company": {
+                            "type": "string",
+                            "example": "Acme",
+                            "x-ms-summary": "Company",
+                            "description": "Company.",
+                            "x-nullable": true
+                          },
+                          "id": {
+                            "type": "integer",
+                            "description": "The match. POST /developer/apply takes its postingUrl.",
+                            "example": 90412,
+                            "minimum": 1,
+                            "x-ms-summary": "Id"
+                          },
+                          "location": {
+                            "type": "string",
+                            "example": "Berlin, Germany",
+                            "x-ms-summary": "Location",
+                            "description": "Location.",
+                            "x-nullable": true
+                          },
+                          "matchScore": {
+                            "type": "number",
+                            "description": "How well the job fits the candidate, 0 to 100.",
+                            "example": 86,
+                            "x-ms-summary": "Match Score",
+                            "x-nullable": true
+                          },
+                          "postedDate": {
+                            "type": "string",
+                            "description": "When the employer posted it, as the source wrote it.",
+                            "example": "2026-11-17",
+                            "x-ms-summary": "Posted Date",
+                            "x-nullable": true
+                          },
+                          "postingUrl": {
+                            "type": "string",
+                            "example": "https://job-boards.greenhouse.io/acme/jobs/4012345",
+                            "x-ms-summary": "Posting Url",
+                            "description": "Posting Url."
+                          },
+                          "title": {
+                            "type": "string",
+                            "example": "Senior Frontend Engineer",
+                            "x-ms-summary": "Title",
+                            "description": "Title."
+                          },
+                          "workArrangement": {
+                            "type": "string",
+                            "enum": [
+                              "onsite",
+                              "hybrid",
+                              "remote_local",
+                              "remote_country",
+                              "remote_region",
+                              "remote_global",
+                              "unknown"
+                            ],
+                            "description": "How a job can be performed geographically.",
+                            "example": "remote_country",
+                            "x-ms-summary": "Work Arrangement",
+                            "x-nullable": true
+                          }
+                        },
+                        "required": [
+                          "company",
+                          "id",
+                          "location",
+                          "matchScore",
+                          "postedDate",
+                          "postingUrl",
+                          "title",
+                          "workArrangement"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "x-ms-summary": "Matches",
+                      "description": "Matches."
+                    },
+                    "page": {
+                      "type": "integer",
+                      "example": 1,
+                      "x-ms-summary": "Page",
+                      "description": "Page."
+                    },
+                    "preferencesMissing": {
+                      "type": "boolean",
+                      "description": "True when the candidate saved no job preferences yet: the deck is empty until PUT /developer/preferences.",
+                      "x-ms-summary": "Preferences Missing"
+                    }
+                  },
+                  "required": [
+                    "hasMore",
+                    "matches",
+                    "page",
+                    "preferencesMissing"
+                  ],
+                  "additionalProperties": false,
+                  "x-ms-summary": "Data",
+                  "description": "Data."
+                },
+                "meta": {
+                  "type": "object",
+                  "properties": {
+                    "duration": {
+                      "type": "number",
+                      "minimum": 0,
+                      "description": "Request duration in milliseconds.",
+                      "example": 150,
+                      "x-ms-summary": "Duration"
+                    },
+                    "performance": {
+                      "type": "object",
+                      "properties": {
+                        "dbQueries": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "x-ms-summary": "Db Queries",
+                          "description": "Db Queries."
+                        },
+                        "totalDbTime": {
+                          "type": "number",
+                          "minimum": 0,
+                          "x-ms-summary": "Total Db Time",
+                          "description": "Total Db Time."
+                        }
+                      },
+                      "description": "Performance metrics (preview/local only).",
+                      "x-ms-summary": "Performance"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Unique request identifier.",
+                      "example": "req_abc123",
+                      "x-ms-summary": "Request Id"
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "ISO 8601 timestamp.",
+                      "example": "2026-11-17T12:00:00.000Z",
+                      "x-ms-summary": "Timestamp"
+                    },
+                    "version": {
+                      "type": "string",
+                      "description": "API version.",
+                      "example": "v1",
+                      "x-ms-summary": "Version"
+                    }
+                  },
+                  "x-ms-summary": "Meta",
+                  "description": "Meta."
+                },
+                "success": {
+                  "type": "boolean",
+                  "x-ms-summary": "Success",
+                  "description": "Success."
+                }
+              },
+              "required": [
+                "data",
+                "success"
+              ],
+              "additionalProperties": false,
+              "description": "Successful API response."
+            }
+          }
+        }
+      }
+    },
+    "/developer/jobs/search": {
+      "get": {
+        "summary": "Search jobs",
+        "description": "Searches the whole job supply by title and place, beyond the candidate's matches. Answers only jobs GetMattered can apply to now, best first, at most 10: narrow the search rather than page it. Omit query and location to search the candidate's saved preferences. Pass a result's jobUrl to POST /developer/apply. Free.",
+        "operationId": "SearchJobs",
+        "x-ms-visibility": "important",
+        "parameters": [
+          {
+            "name": "location",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 200,
+            "description": "A city or country. Omit it to search the countries in the candidate's preferences.",
+            "x-ms-summary": "Location"
+          },
+          {
+            "name": "needsVisaSponsorship",
+            "in": "query",
+            "required": false,
+            "type": "boolean",
+            "description": "true drops jobs that say they do not sponsor a visa.",
+            "x-ms-summary": "Needs Visa Sponsorship"
+          },
+          {
+            "name": "postedWithinDays",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 30,
+            "description": "Only jobs posted in the last this many days.",
+            "x-ms-summary": "Posted Within Days"
+          },
+          {
+            "name": "query",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 200,
+            "description": "A job title. Omit it to search the titles in the candidate's preferences.",
+            "x-ms-summary": "Query"
+          },
+          {
+            "name": "remoteOnly",
+            "in": "query",
+            "required": false,
+            "type": "boolean",
+            "description": "true keeps only remote jobs.",
+            "x-ms-summary": "Remote Only"
+          },
+          {
+            "name": "salaryMin",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "minimum": 0,
+            "description": "Lowest yearly pay in US dollars. A job with no stated pay stays in.",
+            "x-ms-summary": "Salary Min"
+          },
+          {
+            "name": "GetMattered-Candidate",
+            "in": "header",
+            "required": false,
+            "type": "string",
+            "description": "For a platform key only: the candidate the call is for, an ID that starts with cand_. Leave it empty to act for the account that owns the key.",
+            "x-ms-summary": "Candidate ID",
+            "x-ms-visibility": "advanced"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Jobs GetMattered can apply to now, best first.",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "data": {
+                  "type": "object",
+                  "properties": {
+                    "countries": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "ad",
+                          "ae",
+                          "af",
+                          "ag",
+                          "ai",
+                          "al",
+                          "am",
+                          "ao",
+                          "aq",
+                          "ar",
+                          "as",
+                          "at",
+                          "au",
+                          "aw",
+                          "ax",
+                          "az",
+                          "ba",
+                          "bb",
+                          "bd",
+                          "be",
+                          "bf",
+                          "bg",
+                          "bh",
+                          "bi",
+                          "bj",
+                          "bl",
+                          "bm",
+                          "bn",
+                          "bo",
+                          "bq",
+                          "br",
+                          "bs",
+                          "bt",
+                          "bv",
+                          "bw",
+                          "by",
+                          "bz",
+                          "ca",
+                          "cc",
+                          "cd",
+                          "cf",
+                          "cg",
+                          "ch",
+                          "ci",
+                          "ck",
+                          "cl",
+                          "cm",
+                          "cn",
+                          "co",
+                          "cr",
+                          "cu",
+                          "cv",
+                          "cw",
+                          "cx",
+                          "cy",
+                          "cz",
+                          "de",
+                          "dj",
+                          "dk",
+                          "dm",
+                          "do",
+                          "dz",
+                          "ec",
+                          "ee",
+                          "eg",
+                          "eh",
+                          "er",
+                          "es",
+                          "et",
+                          "fi",
+                          "fj",
+                          "fk",
+                          "fm",
+                          "fo",
+                          "fr",
+                          "ga",
+                          "gd",
+                          "ge",
+                          "gf",
+                          "gg",
+                          "gh",
+                          "gi",
+                          "gl",
+                          "gm",
+                          "gn",
+                          "gp",
+                          "gq",
+                          "gr",
+                          "gs",
+                          "gt",
+                          "gu",
+                          "gw",
+                          "gy",
+                          "hk",
+                          "hm",
+                          "hn",
+                          "hr",
+                          "ht",
+                          "hu",
+                          "id",
+                          "ie",
+                          "il",
+                          "im",
+                          "in",
+                          "io",
+                          "iq",
+                          "ir",
+                          "is",
+                          "it",
+                          "je",
+                          "jm",
+                          "jo",
+                          "jp",
+                          "ke",
+                          "kg",
+                          "kh",
+                          "ki",
+                          "km",
+                          "kn",
+                          "kp",
+                          "kr",
+                          "kw",
+                          "ky",
+                          "kz",
+                          "la",
+                          "lb",
+                          "lc",
+                          "li",
+                          "lk",
+                          "lr",
+                          "ls",
+                          "lt",
+                          "lu",
+                          "lv",
+                          "ly",
+                          "ma",
+                          "mc",
+                          "md",
+                          "me",
+                          "mf",
+                          "mg",
+                          "mh",
+                          "mk",
+                          "ml",
+                          "mm",
+                          "mn",
+                          "mo",
+                          "mp",
+                          "mq",
+                          "mr",
+                          "ms",
+                          "mt",
+                          "mu",
+                          "mv",
+                          "mw",
+                          "mx",
+                          "my",
+                          "mz",
+                          "na",
+                          "nc",
+                          "ne",
+                          "nf",
+                          "ng",
+                          "ni",
+                          "nl",
+                          "no",
+                          "np",
+                          "nr",
+                          "nu",
+                          "nz",
+                          "om",
+                          "pa",
+                          "pe",
+                          "pf",
+                          "pg",
+                          "ph",
+                          "pk",
+                          "pl",
+                          "pm",
+                          "pn",
+                          "pr",
+                          "ps",
+                          "pt",
+                          "pw",
+                          "py",
+                          "qa",
+                          "re",
+                          "ro",
+                          "rs",
+                          "ru",
+                          "rw",
+                          "sa",
+                          "sb",
+                          "sc",
+                          "sd",
+                          "se",
+                          "sg",
+                          "sh",
+                          "si",
+                          "sj",
+                          "sk",
+                          "sl",
+                          "sm",
+                          "sn",
+                          "so",
+                          "sr",
+                          "ss",
+                          "st",
+                          "sv",
+                          "sx",
+                          "sy",
+                          "sz",
+                          "tc",
+                          "td",
+                          "tf",
+                          "tg",
+                          "th",
+                          "tj",
+                          "tk",
+                          "tl",
+                          "tm",
+                          "tn",
+                          "to",
+                          "tr",
+                          "tt",
+                          "tv",
+                          "tw",
+                          "tz",
+                          "ua",
+                          "ug",
+                          "uk",
+                          "um",
+                          "us",
+                          "uy",
+                          "uz",
+                          "va",
+                          "vc",
+                          "ve",
+                          "vg",
+                          "vi",
+                          "vn",
+                          "vu",
+                          "wf",
+                          "ws",
+                          "xk",
+                          "ye",
+                          "yt",
+                          "za",
+                          "zm",
+                          "zw",
+                          "xx"
+                        ],
+                        "description": "ISO-3166-1 alpha-2 country code (xx = unknown).",
+                        "example": "de"
+                      },
+                      "description": "The countries the search read.",
+                      "x-ms-summary": "Countries"
+                    },
+                    "jobs": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "company": {
+                            "type": "string",
+                            "example": "Ramp",
+                            "x-ms-summary": "Company",
+                            "description": "Company."
+                          },
+                          "jobMatchId": {
+                            "type": "integer",
+                            "description": "The candidate's own match for this job, when there is one: GET /developer/jobs/{id} reads it.",
+                            "example": 90412,
+                            "minimum": 1,
+                            "x-ms-summary": "Job Match Id",
+                            "x-nullable": true
+                          },
+                          "jobUrl": {
+                            "type": "string",
+                            "description": "The employer's own posting. POST /developer/apply takes it as postingUrl.",
+                            "example": "https://jobs.ashbyhq.com/acme/1f2e3d4c",
+                            "x-ms-summary": "Job Url"
+                          },
+                          "location": {
+                            "type": "string",
+                            "x-ms-summary": "Location",
+                            "description": "Location.",
+                            "x-nullable": true
+                          },
+                          "postedDate": {
+                            "type": "string",
+                            "description": "When the employer posted it, as the source wrote it.",
+                            "x-ms-summary": "Posted Date",
+                            "x-nullable": true
+                          },
+                          "remote": {
+                            "type": "boolean",
+                            "x-ms-summary": "Remote",
+                            "description": "Remote."
+                          },
+                          "salaryMaxUsd": {
+                            "type": "integer",
+                            "x-ms-summary": "Salary Max Usd",
+                            "description": "Salary Max Usd.",
+                            "x-nullable": true
+                          },
+                          "salaryMinUsd": {
+                            "type": "integer",
+                            "x-ms-summary": "Salary Min Usd",
+                            "description": "Salary Min Usd.",
+                            "x-nullable": true
+                          },
+                          "system": {
+                            "type": "string",
+                            "description": "The hiring system name a person reads.",
+                            "example": "Ashby",
+                            "x-ms-summary": "System"
+                          },
+                          "title": {
+                            "type": "string",
+                            "example": "Founding Engineer",
+                            "x-ms-summary": "Title",
+                            "description": "Title."
+                          }
+                        },
+                        "required": [
+                          "company",
+                          "jobMatchId",
+                          "jobUrl",
+                          "location",
+                          "postedDate",
+                          "remote",
+                          "salaryMaxUsd",
+                          "salaryMinUsd",
+                          "system",
+                          "title"
+                        ]
+                      },
+                      "maxItems": 10,
+                      "x-ms-summary": "Jobs",
+                      "description": "Jobs."
+                    },
+                    "outcome": {
+                      "type": "string",
+                      "enum": [
+                        "found",
+                        "none_found",
+                        "no_query",
+                        "no_place",
+                        "no_remote_country"
+                      ],
+                      "description": "What the job search found: jobs, none, or why it could not search.",
+                      "example": "found",
+                      "x-ms-summary": "Outcome"
+                    },
+                    "titles": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "The job titles the search read.",
+                      "x-ms-summary": "Titles"
+                    }
+                  },
+                  "required": [
+                    "countries",
+                    "jobs",
+                    "outcome",
+                    "titles"
+                  ],
+                  "x-ms-summary": "Data",
+                  "description": "Data."
+                },
+                "meta": {
+                  "type": "object",
+                  "properties": {
+                    "duration": {
+                      "type": "number",
+                      "minimum": 0,
+                      "description": "Request duration in milliseconds.",
+                      "example": 150,
+                      "x-ms-summary": "Duration"
+                    },
+                    "performance": {
+                      "type": "object",
+                      "properties": {
+                        "dbQueries": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "x-ms-summary": "Db Queries",
+                          "description": "Db Queries."
+                        },
+                        "totalDbTime": {
+                          "type": "number",
+                          "minimum": 0,
+                          "x-ms-summary": "Total Db Time",
+                          "description": "Total Db Time."
+                        }
+                      },
+                      "description": "Performance metrics (preview/local only).",
+                      "x-ms-summary": "Performance"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Unique request identifier.",
+                      "example": "req_abc123",
+                      "x-ms-summary": "Request Id"
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "ISO 8601 timestamp.",
+                      "example": "2026-11-17T12:00:00.000Z",
+                      "x-ms-summary": "Timestamp"
+                    },
+                    "version": {
+                      "type": "string",
+                      "description": "API version.",
+                      "example": "v1",
+                      "x-ms-summary": "Version"
+                    }
+                  },
+                  "x-ms-summary": "Meta",
+                  "description": "Meta."
+                },
+                "success": {
+                  "type": "boolean",
+                  "x-ms-summary": "Success",
+                  "description": "Success."
+                }
+              },
+              "required": [
+                "data",
+                "success"
+              ],
+              "additionalProperties": false,
+              "description": "Successful API response."
+            }
+          }
+        }
+      }
+    },
+    "/developer/profile": {
+      "get": {
+        "summary": "Get candidate profile",
+        "description": "The candidate's name, contact, location, work authorization and links: the facts GetMattered fills application forms with. Free.",
+        "operationId": "GetProfile",
+        "x-ms-visibility": "important",
+        "parameters": [
+          {
+            "name": "GetMattered-Candidate",
+            "in": "header",
+            "required": false,
+            "type": "string",
+            "description": "For a platform key only: the candidate the call is for, an ID that starts with cand_. Leave it empty to act for the account that owns the key.",
+            "x-ms-summary": "Candidate ID",
+            "x-ms-visibility": "advanced"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The profile.",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "data": {
+                  "type": "object",
+                  "properties": {
+                    "addressLine1": {
+                      "type": "string",
+                      "description": "Address line 1.",
+                      "example": "123 Main St",
+                      "x-ms-summary": "Address Line1",
+                      "x-nullable": true
+                    },
+                    "addressLine2": {
+                      "type": "string",
+                      "description": "Address line 2.",
+                      "example": "Apt 4B",
+                      "x-ms-summary": "Address Line2",
+                      "x-nullable": true
+                    },
+                    "city": {
+                      "type": "string",
+                      "description": "City.",
+                      "example": "San Francisco",
+                      "x-ms-summary": "City",
+                      "x-nullable": true
+                    },
+                    "country": {
+                      "type": "string",
+                      "description": "Country.",
+                      "example": "US",
+                      "x-ms-summary": "Country",
+                      "x-nullable": true
+                    },
+                    "githubUrl": {
+                      "type": "string",
+                      "description": "GitHub profile URL.",
+                      "example": "https://github.com/johndoe",
+                      "x-ms-summary": "Github Url",
+                      "x-nullable": true
+                    },
+                    "linkedinUrl": {
+                      "type": "string",
+                      "description": "LinkedIn profile URL.",
+                      "example": "https://linkedin.com/in/johndoe",
+                      "x-ms-summary": "Linkedin Url",
+                      "x-nullable": true
+                    },
+                    "phone": {
+                      "type": "string",
+                      "description": "Phone number.",
+                      "example": "+1-555-123-4567",
+                      "x-ms-summary": "Phone",
+                      "x-nullable": true
+                    },
+                    "portfolioUrl": {
+                      "type": "string",
+                      "description": "Portfolio website URL.",
+                      "example": "https://johndoe.dev",
+                      "x-ms-summary": "Portfolio Url",
+                      "x-nullable": true
+                    },
+                    "relocationLocations": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Preferred relocation locations as \"City, Country\" or \"Country\". Middle admin segments stripped on read.",
+                      "x-ms-summary": "Relocation Locations",
+                      "x-nullable": true
+                    },
+                    "state": {
+                      "type": "string",
+                      "description": "State or province.",
+                      "example": "CA",
+                      "x-ms-summary": "State",
+                      "x-nullable": true
+                    },
+                    "willingToRelocate": {
+                      "type": "boolean",
+                      "description": "Willing to relocate for a job.",
+                      "example": false,
+                      "x-ms-summary": "Willing To Relocate"
+                    },
+                    "workAuthorization": {
+                      "type": "string",
+                      "enum": [
+                        "us_citizen",
+                        "permanent_resident",
+                        "visa_holder",
+                        "require_sponsorship",
+                        "other"
+                      ],
+                      "description": "Work authorization status.",
+                      "example": "us_citizen",
+                      "x-ms-summary": "Work Authorization",
+                      "x-nullable": true
+                    },
+                    "zipCode": {
+                      "type": "string",
+                      "description": "ZIP or postal code.",
+                      "example": "94105",
+                      "x-ms-summary": "Zip Code",
+                      "x-nullable": true
+                    },
+                    "email": {
+                      "type": "string",
+                      "description": "The account email. For a candidate, the contact address you gave when you created them. Read-only here.",
+                      "example": "jane@example.com",
+                      "x-ms-summary": "Email"
+                    },
+                    "name": {
+                      "type": "string",
+                      "description": "The candidate's full name.",
+                      "example": "Jane Doe",
+                      "x-ms-summary": "Name",
+                      "x-nullable": true
+                    }
+                  },
+                  "required": [
+                    "addressLine1",
+                    "addressLine2",
+                    "city",
+                    "country",
+                    "githubUrl",
+                    "linkedinUrl",
+                    "phone",
+                    "portfolioUrl",
+                    "relocationLocations",
+                    "state",
+                    "willingToRelocate",
+                    "workAuthorization",
+                    "zipCode",
+                    "email",
+                    "name"
+                  ],
+                  "x-ms-summary": "Data",
+                  "description": "Data."
+                },
+                "meta": {
+                  "type": "object",
+                  "properties": {
+                    "duration": {
+                      "type": "number",
+                      "minimum": 0,
+                      "description": "Request duration in milliseconds.",
+                      "example": 150,
+                      "x-ms-summary": "Duration"
+                    },
+                    "performance": {
+                      "type": "object",
+                      "properties": {
+                        "dbQueries": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "x-ms-summary": "Db Queries",
+                          "description": "Db Queries."
+                        },
+                        "totalDbTime": {
+                          "type": "number",
+                          "minimum": 0,
+                          "x-ms-summary": "Total Db Time",
+                          "description": "Total Db Time."
+                        }
+                      },
+                      "description": "Performance metrics (preview/local only).",
+                      "x-ms-summary": "Performance"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Unique request identifier.",
+                      "example": "req_abc123",
+                      "x-ms-summary": "Request Id"
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "ISO 8601 timestamp.",
+                      "example": "2026-11-17T12:00:00.000Z",
+                      "x-ms-summary": "Timestamp"
+                    },
+                    "version": {
+                      "type": "string",
+                      "description": "API version.",
+                      "example": "v1",
+                      "x-ms-summary": "Version"
+                    }
+                  },
+                  "x-ms-summary": "Meta",
+                  "description": "Meta."
+                },
+                "success": {
+                  "type": "boolean",
+                  "x-ms-summary": "Success",
+                  "description": "Success."
+                }
+              },
+              "required": [
+                "data",
+                "success"
+              ],
+              "additionalProperties": false,
+              "description": "Successful API response."
+            }
+          }
+        }
+      }
+    }
+  },
+  "definitions": {},
+  "parameters": {},
+  "responses": {},
+  "securityDefinitions": {
+    "API Key": {
+      "type": "apiKey",
+      "in": "header",
+      "name": "Authorization"
+    }
+  },
+  "security": [
+    {
+      "API Key": []
+    }
+  ],
+  "tags": [],
+  "x-ms-connector-metadata": [
+    {
+      "propertyName": "Website",
+      "propertyValue": "https://getmattered.com"
+    },
+    {
+      "propertyName": "Privacy policy",
+      "propertyValue": "https://getmattered.com/legal/privacy"
+    },
+    {
+      "propertyName": "Categories",
+      "propertyValue": "AI;Human Resources"
+    }
+  ],
+  "x-ms-capabilities": {
+    "testConnection": {
+      "operationId": "GetBalance",
+      "parameters": {}
+    }
+  }
+}
