@@ -1,0 +1,934 @@
+{
+  "swagger": "2.0",
+  "info": {
+    "title": "Verdo",
+    "description": "Verdo records team decisions: propose a question with options, collect votes or an owner's call by a deadline, and keep a searchable record of what was decided and why. Create, check, list, search and cancel decisions, and start a flow when one is decided.",
+    "version": "1.0",
+    "contact": {
+      "name": "Verdo Support",
+      "url": "https://verdo.ink/support",
+      "email": "help@verdo.ink"
+    }
+  },
+  "host": "verdo.ink",
+  "basePath": "/api",
+  "schemes": [
+    "https"
+  ],
+  "consumes": [
+    "application/json"
+  ],
+  "produces": [
+    "application/json"
+  ],
+  "paths": {
+    "/zapier/decisions": {
+      "post": {
+        "summary": "Create a decision",
+        "description": "Creates a decision with a question and two to ten options. It opens for votes at once.",
+        "operationId": "CreateDecision",
+        "x-ms-visibility": "important",
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "description": "The decision to create.",
+            "x-ms-summary": "Body",
+            "schema": {
+              "$ref": "#/definitions/CreateDecisionRequest"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "The decision was created.",
+            "schema": {
+              "$ref": "#/definitions/CreateDecisionResponse"
+            }
+          },
+          "200": {
+            "description": "A decision with the same idempotency key is still open, so it was returned instead.",
+            "schema": {
+              "$ref": "#/definitions/CreateDecisionResponse"
+            }
+          }
+        }
+      }
+    },
+    "/zapier/decisions/{id}": {
+      "get": {
+        "summary": "Get a decision",
+        "description": "Gets a decision's status, outcome and vote breakdown.",
+        "operationId": "GetDecision",
+        "x-ms-visibility": "important",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "x-ms-summary": "Decision ID",
+            "description": "The decision's ID, as Create a decision returned it.",
+            "x-ms-visibility": "important"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The decision.",
+            "schema": {
+              "$ref": "#/definitions/GetDecisionResponse"
+            }
+          }
+        }
+      }
+    },
+    "/zapier/decisions/search": {
+      "get": {
+        "summary": "List decisions",
+        "description": "Lists up to 25 of the workspace's decisions, newest first, filtered by title text, status, tags or creator.",
+        "operationId": "ListDecisions",
+        "x-ms-visibility": "important",
+        "parameters": [
+          {
+            "name": "query",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "x-ms-summary": "Title contains",
+            "description": "Only decisions whose title matches this text.",
+            "x-ms-visibility": "important"
+          },
+          {
+            "name": "lifecycle_status",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "x-ms-summary": "Status",
+            "description": "Only decisions in this status.",
+            "x-ms-visibility": "important",
+            "enum": [
+              "draft",
+              "active",
+              "decided",
+              "implemented",
+              "stalled",
+              "superseded",
+              "reversed",
+              "cancelled",
+              "rejected"
+            ],
+            "x-ms-enum-values": [
+              {
+                "value": "draft",
+                "displayName": "Draft"
+              },
+              {
+                "value": "active",
+                "displayName": "Active"
+              },
+              {
+                "value": "decided",
+                "displayName": "Decided"
+              },
+              {
+                "value": "implemented",
+                "displayName": "Implemented"
+              },
+              {
+                "value": "stalled",
+                "displayName": "Stalled"
+              },
+              {
+                "value": "superseded",
+                "displayName": "Superseded"
+              },
+              {
+                "value": "reversed",
+                "displayName": "Reversed"
+              },
+              {
+                "value": "cancelled",
+                "displayName": "Cancelled"
+              },
+              {
+                "value": "rejected",
+                "displayName": "Rejected"
+              }
+            ]
+          },
+          {
+            "name": "tags",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "x-ms-summary": "Tags",
+            "description": "Only decisions with any of these tags, separated by commas.",
+            "x-ms-visibility": "advanced"
+          },
+          {
+            "name": "source_agent",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "x-ms-summary": "Created by",
+            "description": "Only decisions created by this integration or agent name.",
+            "x-ms-visibility": "advanced"
+          },
+          {
+            "name": "notification_status",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "x-ms-summary": "Notification status",
+            "description": "Only decisions in this notification state.",
+            "x-ms-visibility": "advanced",
+            "enum": [
+              "pending",
+              "delivered",
+              "partially_delivered",
+              "failed"
+            ],
+            "x-ms-enum-values": [
+              {
+                "value": "pending",
+                "displayName": "Pending"
+              },
+              {
+                "value": "delivered",
+                "displayName": "Delivered"
+              },
+              {
+                "value": "partially_delivered",
+                "displayName": "Partially delivered"
+              },
+              {
+                "value": "failed",
+                "displayName": "Failed"
+              }
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The matching decisions.",
+            "schema": {
+              "$ref": "#/definitions/DecisionList"
+            }
+          }
+        }
+      }
+    },
+    "/zapier/decisions/precedent": {
+      "get": {
+        "summary": "Search past decisions",
+        "description": "Searches the workspace's decided decisions on a similar question. Results are records for reference, not approval to repeat them.",
+        "operationId": "SearchDecisions",
+        "x-ms-visibility": "important",
+        "parameters": [
+          {
+            "name": "query",
+            "in": "query",
+            "required": true,
+            "type": "string",
+            "x-ms-summary": "Search text",
+            "description": "Words from the question.",
+            "x-ms-visibility": "important"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "x-ms-summary": "Limit",
+            "description": "How many results to return, from 1 to 10.",
+            "x-ms-visibility": "advanced",
+            "format": "int32",
+            "default": 5,
+            "minimum": 1,
+            "maximum": 10
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The past decisions that match.",
+            "schema": {
+              "$ref": "#/definitions/PrecedentList"
+            }
+          }
+        }
+      }
+    },
+    "/v1/decisions/{id}/cancel": {
+      "post": {
+        "summary": "Cancel a decision",
+        "description": "Withdraws a draft or active decision that this API key created. This decides nothing.",
+        "operationId": "CancelDecision",
+        "x-ms-visibility": "advanced",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "x-ms-summary": "Decision ID",
+            "description": "The decision's ID, as Create a decision returned it.",
+            "x-ms-visibility": "important"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": false,
+            "description": "Why the decision is withdrawn.",
+            "x-ms-summary": "Body",
+            "schema": {
+              "$ref": "#/definitions/CancelRequest"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The decision was cancelled.",
+            "schema": {
+              "$ref": "#/definitions/VerdoCancelResponse"
+            }
+          }
+        }
+      }
+    },
+    "/v1/webhooks/subscribe": {
+      "x-ms-notification-content": {
+        "description": "The decided decision.",
+        "schema": {
+          "$ref": "#/definitions/VerdoWebhookPayload"
+        }
+      },
+      "post": {
+        "summary": "When a decision is decided",
+        "description": "Starts the flow when a decision in the workspace is decided.",
+        "operationId": "OnDecisionSettled",
+        "x-ms-trigger": "single",
+        "x-ms-visibility": "important",
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "description": "The webhook subscription.",
+            "x-ms-summary": "Body",
+            "schema": {
+              "$ref": "#/definitions/VerdoSubscribeRequest"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "The subscription was created.",
+            "schema": {
+              "$ref": "#/definitions/VerdoSubscribeResponse"
+            }
+          }
+        }
+      }
+    },
+    "/v1/webhooks/{subscriptionId}": {
+      "delete": {
+        "summary": "Delete a webhook subscription",
+        "description": "Removes the webhook subscription this connector created for a trigger.",
+        "operationId": "DeleteWebhook",
+        "x-ms-visibility": "internal",
+        "parameters": [
+          {
+            "name": "subscriptionId",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "x-ms-summary": "Subscription ID",
+            "description": "The webhook subscription's ID."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The subscription was removed.",
+            "schema": {
+              "$ref": "#/definitions/OkResponse"
+            }
+          }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "CreateDecisionRequest": {
+      "type": "object",
+      "required": [
+        "title",
+        "options"
+      ],
+      "properties": {
+        "title": {
+          "type": "string",
+          "x-ms-summary": "Question",
+          "description": "The question to decide, at most 140 characters.",
+          "maxLength": 140,
+          "x-ms-visibility": "important"
+        },
+        "options": {
+          "type": "array",
+          "x-ms-summary": "Options",
+          "description": "Two to ten answers to choose between.",
+          "minItems": 2,
+          "maxItems": 10,
+          "x-ms-visibility": "important",
+          "items": {
+            "type": "string",
+            "x-ms-summary": "Option",
+            "description": "One answer."
+          }
+        },
+        "method": {
+          "type": "string",
+          "x-ms-summary": "Voting method",
+          "description": "How people vote. Single choice by default.",
+          "default": "single_choice",
+          "enum": [
+            "single_choice",
+            "ranked_choice",
+            "approval",
+            "dot"
+          ],
+          "x-ms-visibility": "advanced",
+          "x-ms-enum-values": [
+            {
+              "value": "single_choice",
+              "displayName": "Single choice"
+            },
+            {
+              "value": "ranked_choice",
+              "displayName": "Ranked choice"
+            },
+            {
+              "value": "approval",
+              "displayName": "Approval"
+            },
+            {
+              "value": "dot",
+              "displayName": "Dot voting"
+            }
+          ]
+        },
+        "authority_mode": {
+          "type": "string",
+          "x-ms-summary": "Authority mode",
+          "description": "How the decision closes. Majority by default.",
+          "default": "majority",
+          "enum": [
+            "majority",
+            "consensus"
+          ],
+          "x-ms-visibility": "advanced",
+          "x-ms-enum-values": [
+            {
+              "value": "majority",
+              "displayName": "Majority"
+            },
+            {
+              "value": "consensus",
+              "displayName": "Consensus"
+            }
+          ]
+        },
+        "deadline_hours": {
+          "type": "integer",
+          "x-ms-summary": "Deadline (hours)",
+          "description": "Hours until voting closes, from 1 to 720.",
+          "format": "int32",
+          "minimum": 1,
+          "maximum": 720,
+          "x-ms-visibility": "advanced"
+        },
+        "participants": {
+          "type": "array",
+          "x-ms-summary": "Participants",
+          "description": "Email addresses of the people to invite.",
+          "x-ms-visibility": "advanced",
+          "items": {
+            "type": "string",
+            "x-ms-summary": "Email",
+            "description": "One participant's email address.",
+            "format": "email"
+          }
+        },
+        "anonymous": {
+          "type": "boolean",
+          "x-ms-summary": "Anonymous",
+          "description": "Whether individual votes are hidden.",
+          "default": false,
+          "x-ms-visibility": "advanced"
+        },
+        "tags": {
+          "type": "array",
+          "x-ms-summary": "Tags",
+          "description": "Labels for the decision. A workspace routing rule that matches one assigns its approver.",
+          "x-ms-visibility": "advanced",
+          "items": {
+            "type": "string",
+            "x-ms-summary": "Tag",
+            "description": "One label."
+          }
+        },
+        "idempotency_key": {
+          "type": "string",
+          "x-ms-summary": "Idempotency key",
+          "description": "Retry safety: while the decision this key created is open, the same key returns it instead of creating another.",
+          "maxLength": 128,
+          "x-ms-visibility": "advanced"
+        },
+        "source_agent": {
+          "type": "string",
+          "x-ms-summary": "Created by",
+          "description": "A name for what created the decision, recorded on it. Defaults to the API key's name.",
+          "x-ms-visibility": "advanced"
+        }
+      }
+    },
+    "CreateDecisionResponse": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "x-ms-summary": "Decision ID",
+          "description": "The decision's ID."
+        },
+        "url": {
+          "type": "string",
+          "x-ms-summary": "Decision URL",
+          "description": "The decision's page in the Verdo dashboard."
+        },
+        "request_fingerprint": {
+          "type": "string",
+          "x-ms-summary": "Request fingerprint",
+          "description": "A hash of the question and options as they were asked.",
+          "x-nullable": true
+        },
+        "created": {
+          "type": "boolean",
+          "x-ms-summary": "Created",
+          "description": "True when this call created the decision."
+        },
+        "replayed": {
+          "type": "boolean",
+          "x-ms-summary": "Replayed",
+          "description": "True when an open decision with the same idempotency key was returned instead."
+        }
+      }
+    },
+    "GetDecisionResponse": {
+      "type": "object",
+      "properties": {
+        "decision": {
+          "$ref": "#/definitions/VerdoDecision"
+        }
+      }
+    },
+    "VerdoDecision": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "x-ms-summary": "Event ID",
+          "description": "The decision ID, or the event ID when the record came from an event."
+        },
+        "decision_id": {
+          "type": "string",
+          "x-ms-summary": "Decision ID",
+          "description": "The decision's ID."
+        },
+        "title": {
+          "type": "string",
+          "x-ms-summary": "Title",
+          "description": "The question the team is deciding."
+        },
+        "method": {
+          "type": "string",
+          "x-ms-summary": "Method",
+          "description": "The voting method: single_choice, ranked_choice, approval or dot."
+        },
+        "authority_mode": {
+          "type": "string",
+          "x-ms-summary": "Authority mode",
+          "description": "How the decision closes, for example majority or consensus.",
+          "x-nullable": true
+        },
+        "status": {
+          "type": "string",
+          "x-ms-summary": "Status",
+          "description": "The lifecycle status, for example active, decided, cancelled or rejected."
+        },
+        "outcome": {
+          "type": "string",
+          "x-ms-summary": "Outcome",
+          "description": "The winning option once the decision is decided.",
+          "x-nullable": true
+        },
+        "outcome_option_id": {
+          "type": "string",
+          "x-ms-summary": "Outcome option ID",
+          "description": "The ID of the winning option.",
+          "x-nullable": true
+        },
+        "owner": {
+          "type": "string",
+          "x-ms-summary": "Owner",
+          "description": "The decision owner's name.",
+          "x-nullable": true
+        },
+        "vote_breakdown": {
+          "type": "array",
+          "x-ms-summary": "Vote breakdown",
+          "description": "Votes per option.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "option": {
+                "type": "string",
+                "x-ms-summary": "Option",
+                "description": "The option's label."
+              },
+              "votes": {
+                "type": "integer",
+                "x-ms-summary": "Votes",
+                "description": "How many votes the option received.",
+                "format": "int32"
+              }
+            }
+          }
+        },
+        "source": {
+          "type": "string",
+          "x-ms-summary": "Source",
+          "description": "Where the decision came from.",
+          "x-nullable": true
+        },
+        "url": {
+          "type": "string",
+          "x-ms-summary": "Decision URL",
+          "description": "The decision's page in the Verdo dashboard."
+        },
+        "decided_at": {
+          "type": "string",
+          "x-ms-summary": "Decided at",
+          "description": "When the decision was decided.",
+          "x-nullable": true
+        },
+        "rationale": {
+          "type": "string",
+          "x-ms-summary": "Rationale",
+          "description": "The recorded rationale, when it is shareable.",
+          "x-nullable": true
+        },
+        "request_fingerprint": {
+          "type": "string",
+          "x-ms-summary": "Request fingerprint",
+          "description": "A hash of the question and options as they were asked.",
+          "x-nullable": true
+        },
+        "notification_status": {
+          "type": "string",
+          "x-ms-summary": "Notification status",
+          "description": "Whether the people were reached: pending, delivered, partially_delivered or failed."
+        },
+        "routing_rule_label": {
+          "type": "string",
+          "x-ms-summary": "Routing rule",
+          "description": "The routing rule that assigned an approver, if any.",
+          "x-nullable": true
+        },
+        "source_agent": {
+          "type": "string",
+          "x-ms-summary": "Created by",
+          "description": "The name of the integration or agent that created the decision.",
+          "x-nullable": true
+        },
+        "idempotency_key": {
+          "type": "string",
+          "x-ms-summary": "Idempotency key",
+          "description": "The idempotency key the decision was created with.",
+          "x-nullable": true
+        }
+      }
+    },
+    "DecisionList": {
+      "type": "object",
+      "properties": {
+        "decisions": {
+          "type": "array",
+          "x-ms-summary": "Decisions",
+          "description": "The decisions.",
+          "items": {
+            "$ref": "#/definitions/VerdoDecision"
+          }
+        }
+      }
+    },
+    "PrecedentList": {
+      "type": "object",
+      "properties": {
+        "decisions": {
+          "type": "array",
+          "x-ms-summary": "Past decisions",
+          "description": "Past decisions on a similar question.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "x-ms-summary": "Decision ID",
+                "description": "The past decision's ID."
+              },
+              "title": {
+                "type": "string",
+                "x-ms-summary": "Title",
+                "description": "The question that was decided."
+              },
+              "status": {
+                "type": "string",
+                "x-ms-summary": "Status",
+                "description": "The past decision's lifecycle status."
+              },
+              "winner": {
+                "type": "string",
+                "x-ms-summary": "Outcome",
+                "description": "The option that won.",
+                "x-nullable": true
+              },
+              "created_at": {
+                "type": "string",
+                "x-ms-summary": "Created at",
+                "description": "When the decision was created.",
+                "format": "date-time"
+              },
+              "settled_at": {
+                "type": "string",
+                "x-ms-summary": "Decided at",
+                "description": "When the decision was decided.",
+                "x-nullable": true
+              },
+              "owner_name": {
+                "type": "string",
+                "x-ms-summary": "Owner",
+                "description": "The decision owner's name.",
+                "x-nullable": true
+              },
+              "rationale": {
+                "type": "string",
+                "x-ms-summary": "Rationale",
+                "description": "The recorded rationale, when it is shareable.",
+                "x-nullable": true
+              },
+              "authority_mode": {
+                "type": "string",
+                "x-ms-summary": "Authority mode",
+                "description": "How the decision closed.",
+                "x-nullable": true
+              },
+              "execution_authorized": {
+                "type": "boolean",
+                "x-ms-summary": "Execution authorized",
+                "description": "Always false: a past decision never authorizes repeating it."
+              }
+            }
+          }
+        },
+        "execution_authorized": {
+          "type": "boolean",
+          "x-ms-summary": "Execution authorized",
+          "description": "Always false: past decisions are records, not approval."
+        }
+      }
+    },
+    "CancelRequest": {
+      "type": "object",
+      "properties": {
+        "reason": {
+          "type": "string",
+          "x-ms-summary": "Reason",
+          "description": "Why the decision is withdrawn, at most 500 characters.",
+          "maxLength": 500
+        }
+      }
+    },
+    "VerdoCancelResponse": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "x-ms-summary": "Decision ID",
+          "description": "The decision's ID."
+        },
+        "status": {
+          "type": "string",
+          "x-ms-summary": "Status",
+          "description": "The decision's lifecycle status after cancelling."
+        }
+      }
+    },
+    "VerdoSubscribeRequest": {
+      "type": "object",
+      "required": [
+        "url",
+        "event_type"
+      ],
+      "properties": {
+        "url": {
+          "type": "string",
+          "x-ms-summary": "Callback URL",
+          "description": "The address the event is sent to.",
+          "x-ms-notification-url": true,
+          "x-ms-visibility": "internal"
+        },
+        "event_type": {
+          "type": "string",
+          "x-ms-summary": "Event",
+          "description": "The event that starts the flow.",
+          "default": "decision.settled",
+          "enum": [
+            "decision.settled"
+          ],
+          "x-ms-visibility": "internal"
+        }
+      }
+    },
+    "VerdoSubscribeResponse": {
+      "type": "object",
+      "properties": {
+        "subscription_id": {
+          "type": "string",
+          "x-ms-summary": "Subscription ID",
+          "description": "The webhook subscription's ID."
+        },
+        "event_type": {
+          "type": "string",
+          "x-ms-summary": "Event",
+          "description": "The subscribed event."
+        },
+        "url": {
+          "type": "string",
+          "x-ms-summary": "Callback URL",
+          "description": "The address the event is sent to."
+        }
+      }
+    },
+    "VerdoWebhookPayload": {
+      "type": "object",
+      "properties": {
+        "event": {
+          "type": "string",
+          "x-ms-summary": "Event",
+          "description": "The event name, decision.settled."
+        },
+        "decision_id": {
+          "type": "string",
+          "x-ms-summary": "Decision ID",
+          "description": "The decided decision's ID."
+        },
+        "idempotency_key": {
+          "type": "string",
+          "x-ms-summary": "Event key",
+          "description": "A key that is the same for every delivery of this event."
+        },
+        "timestamp": {
+          "type": "string",
+          "x-ms-summary": "Sent at",
+          "description": "When the event was sent.",
+          "format": "date-time"
+        },
+        "data": {
+          "type": "object",
+          "x-ms-summary": "Decision",
+          "description": "The decision as decided.",
+          "properties": {
+            "title": {
+              "type": "string",
+              "x-ms-summary": "Title",
+              "description": "The question that was decided."
+            },
+            "lifecycle_status": {
+              "type": "string",
+              "x-ms-summary": "Status",
+              "description": "The lifecycle status, decided."
+            },
+            "outcome": {
+              "type": "string",
+              "x-ms-summary": "Outcome",
+              "description": "The winning option."
+            },
+            "outcome_option_id": {
+              "type": "string",
+              "x-ms-summary": "Outcome option ID",
+              "description": "The ID of the winning option."
+            },
+            "decided_at": {
+              "type": "string",
+              "x-ms-summary": "Decided at",
+              "description": "When the decision was decided.",
+              "x-nullable": true
+            },
+            "request_fingerprint": {
+              "type": "string",
+              "x-ms-summary": "Request fingerprint",
+              "description": "A hash of the question and options as they were asked."
+            },
+            "rationale": {
+              "type": "string",
+              "x-ms-summary": "Rationale",
+              "description": "The recorded rationale, when it is shareable."
+            },
+            "source": {
+              "type": "string",
+              "x-ms-summary": "Source",
+              "description": "meeting_record when the decision was recorded from a meeting."
+            }
+          }
+        }
+      }
+    },
+    "OkResponse": {
+      "type": "object",
+      "properties": {
+        "ok": {
+          "type": "boolean",
+          "x-ms-summary": "OK",
+          "description": "True when the request succeeded."
+        }
+      }
+    }
+  },
+  "securityDefinitions": {
+    "API Key": {
+      "type": "apiKey",
+      "in": "header",
+      "name": "X-Api-Key"
+    }
+  },
+  "security": [
+    {
+      "API Key": []
+    }
+  ],
+  "tags": [],
+  "x-ms-connector-metadata": [
+    {
+      "propertyName": "Website",
+      "propertyValue": "https://verdo.ink"
+    },
+    {
+      "propertyName": "Privacy policy",
+      "propertyValue": "https://verdo.ink/privacy"
+    },
+    {
+      "propertyName": "Categories",
+      "propertyValue": "Collaboration;Productivity"
+    }
+  ]
+}
