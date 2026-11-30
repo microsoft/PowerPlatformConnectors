@@ -5,6 +5,7 @@
 namespace SnowflakeV2CoreLogic.Providers
 {
     using System;
+    using System.Collections.Generic;
     using System.Globalization;
     using System.Linq;
     using System.Net;
@@ -41,7 +42,8 @@ namespace SnowflakeV2CoreLogic.Providers
 
         public async Task<SnowflakeTableData?> GetTableMetadataAsync(
             string tableName,
-            string endpoint)
+            string endpoint,
+            SnowflakeConnectionParameters? connectionParameters = null)
         {
             SnowflakeTableData? metadataResponse = null;
 
@@ -54,7 +56,7 @@ namespace SnowflakeV2CoreLogic.Providers
                 metaDataBindings.AddTextBinding(1, tableName);
 
                 // Fetch the metadata
-                metadataResponse = await snowflakeClient.CallAPIAsync(httpClient, metadataStatement, $"{endpoint} - GetTableMetadata", metaDataBindings, null, null, false).ConfigureAwait(true);
+                metadataResponse = await snowflakeClient.CallAPIAsync(httpClient, metadataStatement, $"{endpoint} - GetTableMetadata", metaDataBindings, connectionParameters, null, false).ConfigureAwait(true);
             }
 
             return metadataResponse;
@@ -93,7 +95,7 @@ namespace SnowflakeV2CoreLogic.Providers
                 stmtBindings.AddTextBinding(1, connectionParameters.Schema);
 
                 // Fetch the metadata
-                snowflakeTableData = await snowflakeClient.CallAPIAsync(httpClient, sqlCommand, $"{endpoint} - GetTablesForSchema", stmtBindings, null, null, false).ConfigureAwait(true);
+                snowflakeTableData = await snowflakeClient.CallAPIAsync(httpClient, sqlCommand, $"{endpoint} - GetTablesForSchema", stmtBindings, connectionParameters, null, false).ConfigureAwait(true);
             }
 
             return snowflakeTableData;
@@ -135,6 +137,8 @@ namespace SnowflakeV2CoreLogic.Providers
         {
             SnowflakeTableData? snowflakeTableData = null;
 
+            table.EnsureValidQualifiedSnowflakeIdentifier("Table Name");
+
             var fieldsToSelect = "*";
             string? orderBy = null;
             var top = "51";
@@ -148,6 +152,11 @@ namespace SnowflakeV2CoreLogic.Providers
                 try
                 {
                     queryOptions = QueryOptions.Parse(options);
+                    fieldsToSelect = queryOptions.Select != null ? queryOptions.Select.EnsureValidSelectClause("Select") : "*";
+                    orderBy = options.OrderBy != null ? options.OrderBy.RawValue.EnsureValidOrderByClause("Order By") : null;
+                    top = queryOptions.IsTopSet ? queryOptions.Top.ToString() : Constants.DefaultNumberOfRowsToReturn.ToString();
+                    skip = queryOptions.Skip.ToString();
+                    filter = ConvertODataFilterToSql(options, connectionParameters?.UseCaseInsensitiveFilters ?? false);
                 }
                 catch (ArgumentException ex)
                 {
@@ -157,12 +166,6 @@ namespace SnowflakeV2CoreLogic.Providers
                         HttpStatusCode.BadRequest,
                         ex.Message));
                 }
-
-                fieldsToSelect = queryOptions.Select != null ? queryOptions.Select : "*";
-                orderBy = options.OrderBy != null ? options.OrderBy.RawValue : null;
-                top = queryOptions.IsTopSet ? queryOptions.Top.ToString() : Constants.DefaultNumberOfRowsToReturn.ToString();
-                skip = queryOptions.Skip.ToString();
-                filter = ConvertODataFilterToSql(options, connectionParameters?.UseCaseInsensitiveFilters ?? false);
             }
 
             using (var latencyLogger = new LatencyLogger(Constants.ListAllItemsAsync, logger))
@@ -221,12 +224,8 @@ namespace SnowflakeV2CoreLogic.Providers
                     }
                 }
 
-                // Add request bindings
-                SnowflakeRequestBindings stmtBindings = new SnowflakeRequestBindings();
-                stmtBindings.AddTextBinding(1, table);
-
                 // Fetch the metadata
-                snowflakeTableData = await snowflakeClient.CallAPIAsync(httpClient, stmt, $"{endpoint} - ListAllItems", stmtBindings, connectionParameters, null, false).ConfigureAwait(true);
+                snowflakeTableData = await snowflakeClient.CallAPIAsync(httpClient, stmt, $"{endpoint} - ListAllItems", null, connectionParameters, null, false).ConfigureAwait(true);
             }
 
             return snowflakeTableData;
@@ -247,24 +246,22 @@ namespace SnowflakeV2CoreLogic.Providers
 
         public async Task<SnowflakeTableData?> GetItemFromTableAsync(
             string tableName,
-            string? fieldToQuery,
-            string itemId,
+            IReadOnlyList<(string Column, string Value)> itemKey,
             string endpoint,
             SnowflakeConnectionParameters? connectionParameters = null)
         {
             SnowflakeTableData? data = null;
 
             // Check the table name and field name adhere to the Snowflake schema
-            tableName.EnsureValidSnowflakeIdentifier("Table Name");
-            fieldToQuery.EnsureValidSnowflakeIdentifier("Field Name");
+            tableName.EnsureValidQualifiedSnowflakeIdentifier("Table Name");
 
             using (var latencyLogger = new LatencyLogger(Constants.GetObjectAsync, logger))
             {
-                var query = $"SELECT * FROM {tableName} where {fieldToQuery}=?";
-
                 // Add request bindings
                 SnowflakeRequestBindings queryBindings = new SnowflakeRequestBindings();
-                queryBindings.AddTextBinding(1, itemId);
+                string keyCondition = BuildItemKeyCondition(itemKey, queryBindings, 1);
+
+                var query = $"SELECT * FROM {tableName} WHERE {keyCondition}";
 
                 // Fetch the metadata
                 data = await snowflakeClient.CallAPIAsync(httpClient, query, $"{endpoint} - GetItemFromTable", queryBindings, connectionParameters, null, false).ConfigureAwait(true);
@@ -286,6 +283,12 @@ namespace SnowflakeV2CoreLogic.Providers
                 // Create an insert statement
                 var columns = dataToInsert.DynamicProperties.Keys;
                 var values = dataToInsert.DynamicProperties.Values;
+
+                table.EnsureValidQualifiedSnowflakeIdentifier("Table Name");
+                foreach (var column in columns)
+                {
+                    column.EnsureValidSnowflakeIdentifier("Column Name");
+                }
 
                 var valuesPlaceholders = new StringBuilder();
 
@@ -320,8 +323,7 @@ namespace SnowflakeV2CoreLogic.Providers
 
         internal async Task<SnowflakeTableData> UpdateItemAsync(
             string table,
-            string? primaryKeyColumn,
-            string id,
+            IReadOnlyList<(string Column, string Value)> itemKey,
             Item item,
             SnowflakeConnectionParameters connectionParameters,
             string endpoint)
@@ -341,6 +343,12 @@ namespace SnowflakeV2CoreLogic.Providers
                     throw new InvalidOperationException("The number of columns and values do not match");
                 }
 
+                table.EnsureValidQualifiedSnowflakeIdentifier("Table Name");
+                foreach (var column in columns)
+                {
+                    column.EnsureValidSnowflakeIdentifier("Column Name");
+                }
+
                 // Loop through all the columns to create the update string
                 var bindingCounter = 1;
                 for (int i = 0; i < columns.Length; i++)
@@ -357,10 +365,10 @@ namespace SnowflakeV2CoreLogic.Providers
                     queryBindings.AddBinding(bindingCounter++, values[i]);
                 }
 
-                // Add the primary key binding
-                queryBindings.AddBinding(bindingCounter, id);
+                // Add the primary key bindings
+                string keyCondition = BuildItemKeyCondition(itemKey, queryBindings, bindingCounter);
 
-                var query = $"UPDATE {table} SET {sqlUpdateString} WHERE {primaryKeyColumn} = ?";
+                var query = $"UPDATE {table} SET {sqlUpdateString} WHERE {keyCondition}";
 
                 // Fetch the metadata
                 data = await snowflakeClient.CallAPIAsync(httpClient, query, $"{endpoint} - UpdateItem", queryBindings, connectionParameters, null, false).ConfigureAwait(true);
@@ -371,8 +379,7 @@ namespace SnowflakeV2CoreLogic.Providers
 
         internal async Task<SnowflakeTableData> DeleteItemAsync(
             string table,
-            string? primaryKeyColumn,
-            string id,
+            IReadOnlyList<(string Column, string Value)> itemKey,
             SnowflakeConnectionParameters connectionParameters,
             string endpoint)
         {
@@ -380,11 +387,13 @@ namespace SnowflakeV2CoreLogic.Providers
 
             using (var latencyLogger = new LatencyLogger(Constants.DeleteItemAsync, logger))
             {
-                var query = $"DELETE FROM {table} where {primaryKeyColumn}=?";
+                table.EnsureValidQualifiedSnowflakeIdentifier("Table Name");
 
                 // Add request bindings
                 SnowflakeRequestBindings queryBindings = new SnowflakeRequestBindings();
-                queryBindings.AddBinding(1, id);
+                string keyCondition = BuildItemKeyCondition(itemKey, queryBindings, 1);
+
+                var query = $"DELETE FROM {table} WHERE {keyCondition}";
 
                 // Fetch the metadata
                 data = await snowflakeClient.CallAPIAsync(httpClient, query, $"{endpoint} - DeleteItem", queryBindings, connectionParameters, null, false).ConfigureAwait(true);
@@ -399,6 +408,8 @@ namespace SnowflakeV2CoreLogic.Providers
             SnowflakeConnectionParameters connectionParameters,
             string endpoint)
         {
+            table.EnsureValidQualifiedSnowflakeIdentifier("Table Name");
+
             var query = "SELECT COUNT(*) FROM " + table;
 
             if (options != null)
@@ -408,6 +419,12 @@ namespace SnowflakeV2CoreLogic.Providers
                 try
                 {
                     queryOptions = QueryOptions.Parse(options);
+
+                    if (options.Filter != null)
+                    {
+                        var filterText = ConvertODataFilterToSql(options, connectionParameters?.UseCaseInsensitiveFilters ?? false);
+                        query = $"SELECT COUNT(*) FROM {table} WHERE {filterText}";
+                    }
                 }
                 catch (ArgumentException ex)
                 {
@@ -416,14 +433,6 @@ namespace SnowflakeV2CoreLogic.Providers
                         HttpStatusCode.BadRequest,
                         ex.Message));
                 }
-
-                // Apply OData `$filter` conditions, ignore `$select` and `$orderby`
-                string filterText = string.Empty;
-                if (options.Filter != null)
-                {
-                    filterText = ConvertODataFilterToSql(options, connectionParameters?.UseCaseInsensitiveFilters ?? false);
-                    query = $"SELECT COUNT(*) FROM {table} WHERE {filterText}";
-                }   
             }
 
             SnowflakeRequestBindings queryBindings = new SnowflakeRequestBindings();
@@ -446,13 +455,46 @@ namespace SnowflakeV2CoreLogic.Providers
                 return dataWithoutValidation;
             }
 
-            var queryWithSnowflakeConfigValidation = $"USE ROLE \"{role}\";USE WAREHOUSE \"{warehouse}\";USE DATABASE \"{database}\";USE SCHEMA \"{schema}\";SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = '{schema}';";
+            var queryWithSnowflakeConfigValidation = $"USE ROLE \"{role.EscapeSnowflakeQuotedIdentifier()}\";USE WAREHOUSE \"{warehouse.EscapeSnowflakeQuotedIdentifier()}\";USE DATABASE \"{database.EscapeSnowflakeQuotedIdentifier()}\";USE SCHEMA \"{schema.EscapeSnowflakeQuotedIdentifier()}\";SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = ?;";
+
+            SnowflakeRequestBindings schemaBindings = new SnowflakeRequestBindings();
+            schemaBindings.AddTextBinding(1, schema);
+
             RequestParameters requestParameters = new RequestParameters
             {
                 MULTI_STATEMENT_COUNT = 5,
             };
-            var dataWithValidation = await snowflakeClient.CallAPIAsync(httpClient, queryWithSnowflakeConfigValidation, $"{endpoint} - GetInformationSchemaValidation", null, null, requestParameters, true).ConfigureAwait(true);
+            var dataWithValidation = await snowflakeClient.CallAPIAsync(httpClient, queryWithSnowflakeConfigValidation, $"{endpoint} - GetInformationSchemaValidation", schemaBindings, null, requestParameters, true).ConfigureAwait(true);
             return dataWithValidation;
+        }
+
+        /// <summary>
+        /// Builds a condition matching every primary key column of an item and binds the key values.
+        /// </summary>
+        /// <param name="itemKey">The primary key columns paired with their values.</param>
+        /// <param name="bindings">The bindings the key values are added to.</param>
+        /// <param name="firstBindingIndex">The binding index of the first key value.</param>
+        /// <returns>The condition, for example <c>ORDER_ID = ? AND LINE_NO = ?</c>.</returns>
+        private static string BuildItemKeyCondition(
+            IReadOnlyList<(string Column, string Value)> itemKey,
+            SnowflakeRequestBindings bindings,
+            int firstBindingIndex)
+        {
+            if (itemKey == null || itemKey.Count == 0)
+            {
+                throw new ArgumentException("At least one primary key column is required", nameof(itemKey));
+            }
+
+            var conditions = new List<string>(itemKey.Count);
+            int bindingIndex = firstBindingIndex;
+            foreach (var (column, value) in itemKey)
+            {
+                column.EnsureValidSnowflakeIdentifier("Primary Key Column");
+                conditions.Add($"{column} = ?");
+                bindings.AddTextBinding(bindingIndex++, value);
+            }
+
+            return string.Join(" AND ", conditions);
         }
     }
 }
