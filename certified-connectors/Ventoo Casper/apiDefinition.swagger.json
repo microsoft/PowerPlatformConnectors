@@ -1,0 +1,482 @@
+{
+  "swagger": "2.0",
+  "info": {
+    "title": "Ventoo Casper",
+    "description": "Casper runs AI agents for organizations. Ask an agent a question or give it a task, wait for its answer, and continue the conversation with further messages. The agent works under the identity of a service account, with the models and permissions its organization gave it.",
+    "version": "1.0",
+    "contact": {
+      "name": "Ventoo",
+      "url": "https://apps.ventoo.com/pages/contact",
+      "email": "help@ventoo.ch"
+    }
+  },
+  "host": "app.ventoo.ai",
+  "basePath": "/",
+  "schemes": ["https"],
+  "consumes": ["application/json"],
+  "produces": ["application/json"],
+  "paths": {
+    "/api/v1/me": {
+      "get": {
+        "operationId": "GetCaller",
+        "summary": "Get the caller",
+        "description": "Returns the service account that the API key belongs to, with its organization and permissions.",
+        "x-ms-visibility": "internal",
+        "responses": {
+          "200": {
+            "description": "The caller.",
+            "schema": { "$ref": "#/definitions/Caller" }
+          }
+        }
+      }
+    },
+    "/api/v1/agents": {
+      "get": {
+        "operationId": "ListAgents",
+        "summary": "List agents",
+        "description": "Lists the agents that the API key's service account may use, newest first.",
+        "x-ms-visibility": "advanced",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "type": "integer",
+            "format": "int32",
+            "required": false,
+            "x-ms-summary": "Limit",
+            "description": "The most agents to return: 50 when left out, and never more than 200."
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "type": "string",
+            "required": false,
+            "x-ms-summary": "After",
+            "description": "The previous page's Next value, to get the page after it. Left out, the first page.",
+            "x-ms-visibility": "advanced"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of agents.",
+            "schema": { "$ref": "#/definitions/AgentPage" }
+          }
+        }
+      }
+    },
+    "/api/v1/conversations": {
+      "post": {
+        "operationId": "AskAgent",
+        "summary": "Ask an agent",
+        "description": "Starts a conversation with an agent, sends it a message and waits for the agent's answer.",
+        "x-ms-visibility": "important",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "type": "string",
+            "required": false,
+            "x-ms-summary": "Idempotency key",
+            "description": "A value of your own, such as a case number, that makes a repeated request start one conversation only.",
+            "x-ms-visibility": "advanced"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": { "$ref": "#/definitions/NewConversation" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The agent's reply, once it has settled.",
+            "schema": { "$ref": "#/definitions/Reply" }
+          },
+          "202": {
+            "description": "The agent is working. The reply is at the address in the Location header.",
+            "headers": {
+              "Location": { "type": "string", "description": "The reply's address." },
+              "Retry-After": { "type": "integer", "description": "Seconds to wait before asking for the reply." }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/conversations/{id}": {
+      "get": {
+        "operationId": "GetConversation",
+        "summary": "Get a conversation",
+        "description": "Returns a conversation with the link to its page in Casper.",
+        "x-ms-visibility": "advanced",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "type": "string",
+            "required": true,
+            "x-ms-summary": "Conversation ID",
+            "description": "The conversation's ID.",
+            "x-ms-url-encoding": "single"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The conversation.",
+            "schema": { "$ref": "#/definitions/Conversation" }
+          }
+        }
+      }
+    },
+    "/api/v1/conversations/{id}/items": {
+      "post": {
+        "operationId": "SendMessage",
+        "summary": "Send a message",
+        "description": "Sends a message into a conversation and waits for the agent's answer.",
+        "x-ms-visibility": "important",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "type": "string",
+            "required": true,
+            "x-ms-summary": "Conversation ID",
+            "description": "The conversation's ID, as Ask an agent returned it.",
+            "x-ms-url-encoding": "single"
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "type": "string",
+            "required": false,
+            "x-ms-summary": "Idempotency key",
+            "description": "A value of your own that makes a repeated request send the message once only.",
+            "x-ms-visibility": "advanced"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": { "$ref": "#/definitions/NewItem" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The agent's reply, once it has settled.",
+            "schema": { "$ref": "#/definitions/Reply" }
+          },
+          "201": {
+            "description": "The message was stored without waking the agent, so there is no reply to wait for."
+          },
+          "202": {
+            "description": "The agent is working. The reply is at the address in the Location header.",
+            "headers": {
+              "Location": { "type": "string", "description": "The reply's address." },
+              "Retry-After": { "type": "integer", "description": "Seconds to wait before asking for the reply." }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/conversations/{id}/items/{item}/reply": {
+      "get": {
+        "operationId": "GetReply",
+        "summary": "Get a reply",
+        "description": "Returns what became of a message that woke the agent, with the agent's answer once it has finished.",
+        "x-ms-visibility": "advanced",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "type": "string",
+            "required": true,
+            "x-ms-summary": "Conversation ID",
+            "description": "The conversation's ID.",
+            "x-ms-url-encoding": "single"
+          },
+          {
+            "name": "item",
+            "in": "path",
+            "type": "string",
+            "required": true,
+            "x-ms-summary": "Message ID",
+            "description": "The ID of the message that woke the agent.",
+            "x-ms-url-encoding": "single"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The reply, once it has settled.",
+            "schema": { "$ref": "#/definitions/Reply" }
+          },
+          "202": {
+            "description": "The agent is still working.",
+            "headers": {
+              "Location": { "type": "string", "description": "The reply's address." },
+              "Retry-After": { "type": "integer", "description": "Seconds to wait before asking again." }
+            }
+          }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "Caller": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "x-ms-summary": "Caller kind",
+          "description": "What the caller is, service_account for an API key."
+        },
+        "service_account": {
+          "type": "object",
+          "x-ms-summary": "Service account",
+          "properties": {
+            "id": { "type": "string", "x-ms-summary": "Service account ID" },
+            "name": { "type": "string", "x-ms-summary": "Service account name" }
+          }
+        },
+        "tenant": {
+          "type": "object",
+          "x-ms-summary": "Organization",
+          "properties": {
+            "id": { "type": "string", "x-ms-summary": "Organization ID" },
+            "name": { "type": "string", "x-ms-summary": "Organization name" }
+          }
+        },
+        "permissions": {
+          "type": "array",
+          "x-ms-summary": "Permissions",
+          "description": "What the API key may do in the organization, such as agents:read.",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "AgentPage": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "x-ms-summary": "Agents",
+          "items": { "$ref": "#/definitions/Agent" }
+        },
+        "next": {
+          "type": "string",
+          "x-ms-summary": "Next",
+          "description": "The value that asks for the next page, if there may be one.",
+          "x-nullable": true
+        }
+      }
+    },
+    "Agent": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "x-ms-summary": "Agent ID" },
+        "handle": { "type": "string", "x-ms-summary": "Agent handle" },
+        "display_name": { "type": "string", "x-ms-summary": "Agent name" },
+        "description": { "type": "string", "x-ms-summary": "Agent description", "x-nullable": true },
+        "output_format": {
+          "type": "string",
+          "x-ms-summary": "Output format",
+          "description": "How the agent answers, text or json.",
+          "x-nullable": true
+        }
+      }
+    },
+    "NewConversation": {
+      "type": "object",
+      "required": ["agent_id", "item"],
+      "properties": {
+        "agent_id": {
+          "type": "string",
+          "x-ms-summary": "Agent",
+          "description": "The agent to ask.",
+          "x-ms-dynamic-values": {
+            "operationId": "ListAgents",
+            "value-collection": "items",
+            "value-path": "id",
+            "value-title": "display_name"
+          }
+        },
+        "title": {
+          "type": "string",
+          "x-ms-summary": "Title",
+          "description": "The conversation's title, such as a case number."
+        },
+        "item": { "$ref": "#/definitions/NewItem" }
+      }
+    },
+    "NewItem": {
+      "type": "object",
+      "required": ["kind", "content"],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "x-ms-summary": "Kind",
+          "description": "The item's kind, always message.",
+          "enum": ["message"],
+          "default": "message",
+          "x-ms-visibility": "internal"
+        },
+        "content": {
+          "type": "array",
+          "x-ms-summary": "Content",
+          "description": "The message's parts. Add one part with the text.",
+          "items": {
+            "type": "object",
+            "required": ["type", "text"],
+            "properties": {
+              "type": {
+                "type": "string",
+                "x-ms-summary": "Part type",
+                "description": "The part's type, always text.",
+                "enum": ["text"],
+                "default": "text",
+                "x-ms-visibility": "internal"
+              },
+              "text": {
+                "type": "string",
+                "x-ms-summary": "Text",
+                "description": "The message to the agent."
+              }
+            }
+          }
+        },
+        "mentions": {
+          "type": "array",
+          "x-ms-summary": "Mentions",
+          "description": "The IDs of those the message addresses. In a conversation with people, name the agent's ID to ask it.",
+          "x-ms-visibility": "advanced",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "Reply": {
+      "type": "object",
+      "properties": {
+        "item_id": {
+          "type": "string",
+          "x-ms-summary": "Message ID",
+          "description": "The ID of the message that the reply answers."
+        },
+        "status": {
+          "type": "string",
+          "x-ms-summary": "Status",
+          "description": "Completed or failed, once the reply has settled."
+        },
+        "activation_id": {
+          "type": "string",
+          "x-ms-summary": "Activation ID",
+          "description": "The ID of the agent's work on the message.",
+          "x-nullable": true
+        },
+        "started_at": {
+          "type": "string",
+          "format": "date-time",
+          "x-ms-summary": "Started at",
+          "description": "When the agent started on the message.",
+          "x-nullable": true
+        },
+        "settled_at": {
+          "type": "string",
+          "format": "date-time",
+          "x-ms-summary": "Settled at",
+          "description": "When the reply settled.",
+          "x-nullable": true
+        },
+        "reason": {
+          "type": "string",
+          "x-ms-summary": "Failure reason",
+          "description": "Why the reply failed, such as model_error or budget_exhausted.",
+          "x-nullable": true
+        },
+        "limit": {
+          "type": "string",
+          "x-ms-summary": "Budget limit",
+          "description": "Which limit ran out for budget_exhausted, turns or duration.",
+          "x-nullable": true
+        },
+        "cause": {
+          "type": "string",
+          "x-ms-summary": "Failure cause",
+          "description": "Why the model failed for model_error, such as quota or provider_down.",
+          "x-nullable": true
+        },
+        "answer": { "$ref": "#/definitions/Answer" },
+        "text": {
+          "type": "string",
+          "x-ms-summary": "Answer text",
+          "description": "The answer's text, all its text parts joined. Absent until the reply has settled.",
+          "x-nullable": true
+        }
+      }
+    },
+    "Answer": {
+      "type": "object",
+      "x-nullable": true,
+      "properties": {
+        "id": { "type": "string", "x-ms-summary": "Answer ID" },
+        "conversation_id": { "type": "string", "x-ms-summary": "Conversation ID" },
+        "created_at": { "type": "string", "format": "date-time", "x-ms-summary": "Answered at" },
+        "content": {
+          "type": "array",
+          "x-ms-summary": "Answer content",
+          "items": {
+            "type": "object",
+            "properties": {
+              "type": { "type": "string", "x-ms-summary": "Part type" },
+              "text": { "type": "string", "x-ms-summary": "Part text" }
+            }
+          }
+        }
+      }
+    },
+    "Conversation": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "x-ms-summary": "Conversation ID" },
+        "agent_id": { "type": "string", "x-ms-summary": "Agent ID" },
+        "title": { "type": "string", "x-ms-summary": "Title", "x-nullable": true },
+        "kind": {
+          "type": "string",
+          "x-ms-summary": "Conversation kind",
+          "description": "One of one_to_one or group."
+        },
+        "agent_state": {
+          "type": "string",
+          "x-ms-summary": "Agent state",
+          "description": "Whether the agent is idle or working."
+        },
+        "link": {
+          "type": "string",
+          "x-ms-summary": "Link",
+          "description": "The address of the conversation's page in Casper."
+        },
+        "created_at": { "type": "string", "format": "date-time", "x-ms-summary": "Created at" },
+        "last_activity_at": { "type": "string", "format": "date-time", "x-ms-summary": "Last activity at" }
+      }
+    }
+  },
+  "parameters": {},
+  "responses": {},
+  "securityDefinitions": {
+    "api_key": {
+      "type": "apiKey",
+      "in": "header",
+      "name": "Authorization"
+    }
+  },
+  "security": [{ "api_key": [] }],
+  "tags": [],
+  "x-ms-capabilities": {
+    "testConnection": {
+      "operationId": "GetCaller",
+      "parameters": {}
+    }
+  },
+  "x-ms-connector-metadata": [
+    { "propertyName": "Website", "propertyValue": "https://apps.ventoo.com" },
+    { "propertyName": "Privacy policy", "propertyValue": "https://apps.ventoo.com/pages/privacy" },
+    { "propertyName": "Categories", "propertyValue": "AI" }
+  ]
+}
