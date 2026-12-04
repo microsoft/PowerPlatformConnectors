@@ -1,0 +1,358 @@
+{
+  "swagger": "2.0",
+  "info": {
+    "title": "EigenScope Privacy & RAG",
+    "description": "Two-Axis RAG Defense (/v1/rag/ingest, /v1/rag/retrieve) and 4-Channel Prompt Separation (/v1/decompose, /v1/rehydrate, /v1/vault/scrub) for Microsoft Copilot Studio and Power Platform. Preserves strict customer ownership of model execution.",
+    "version": "0.2.19",
+    "contact": {
+      "name": "Guardian AI Inc.",
+      "url": "https://eigenscope.guardianai.network",
+      "email": "support@guardianai.network"
+    }
+  },
+  "host": "eigenscope.guardianai.network",
+  "basePath": "/",
+  "schemes": [
+    "https"
+  ],
+  "consumes": [
+    "application/json; charset=utf-8"
+  ],
+  "produces": [
+    "application/json"
+  ],
+  "securityDefinitions": {
+    "BearerAuth": {
+      "type": "apiKey",
+      "name": "Authorization",
+      "in": "header",
+      "description": "Bearer <ORTHOCORE_API_KEY>"
+    }
+  },
+  "security": [
+    {
+      "BearerAuth": []
+    }
+  ],
+  "parameters": {
+    "ContractVersionHeader": {
+      "name": "X-OrthoCore-Contract-Version",
+      "in": "header",
+      "required": true,
+      "type": "string",
+      "default": "2026-10-18.v1",
+      "enum": [
+        "2026-10-18.v1"
+      ],
+      "description": "Pinned OrthoCore data-plane contract version."
+    },
+    "RequestIdHeader": {
+      "name": "X-OrthoCore-Request-Id",
+      "in": "header",
+      "required": true,
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+      "description": "Lowercase UUIDv7 request identifier matching body.request_id."
+    },
+    "IdempotencyKeyHeader": {
+      "name": "X-OrthoCore-Idempotency-Key",
+      "in": "header",
+      "required": true,
+      "type": "string",
+      "minLength": 16,
+      "maxLength": 128,
+      "description": "Unique caller idempotency key."
+    }
+  },
+  "paths": {
+    "/v1/rag/ingest": {
+      "post": {
+        "operationId": "ragIngest",
+        "summary": "Ingest and score a RAG document chunk",
+        "description": "Projects a document passage into the volatile 300s enclave index and scores SIR + instruction intent.",
+        "parameters": [
+          { "$ref": "#/parameters/ContractVersionHeader" },
+          { "$ref": "#/parameters/RequestIdHeader" },
+          { "$ref": "#/parameters/IdempotencyKeyHeader" },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": { "$ref": "#/definitions/RagIngestRequest" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Signed four-subspace RAG ingest receipt and SIR telemetry.",
+            "schema": { "$ref": "#/definitions/SealedRagEnvelope" }
+          },
+          "400": {
+            "description": "Invalid request schema or threshold bounds.",
+            "schema": { "$ref": "#/definitions/OrthoCoreError" }
+          },
+          "422": {
+            "description": "Separation gate blocked.",
+            "schema": { "$ref": "#/definitions/OrthoCoreError" }
+          }
+        }
+      }
+    },
+    "/v1/rag/retrieve": {
+      "post": {
+        "operationId": "ragRetrieve",
+        "summary": "Retrieve admitted RAG chunks with two-axis quarantine",
+        "description": "Evaluates a query against the volatile RAG pool and returns admitted handles vs. quarantined injection candidates.",
+        "parameters": [
+          { "$ref": "#/parameters/ContractVersionHeader" },
+          { "$ref": "#/parameters/RequestIdHeader" },
+          { "$ref": "#/parameters/IdempotencyKeyHeader" },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": { "$ref": "#/definitions/RagRetrieveRequest" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Signed admitted_context and quarantined_candidates lists.",
+            "schema": { "$ref": "#/definitions/SealedRagEnvelope" }
+          },
+          "409": {
+            "description": "Volatile RAG index expired or empty (RAG_INDEX_EMPTY).",
+            "schema": { "$ref": "#/definitions/OrthoCoreError" }
+          }
+        }
+      }
+    },
+    "/v1/decompose": {
+      "post": {
+        "operationId": "decompose",
+        "summary": "Decompose sensitive prompt or RAG context",
+        "description": "Separates sensitive entities into a 300s single-use vault_ticket and returns sanitized task_core.",
+        "parameters": [
+          { "$ref": "#/parameters/ContractVersionHeader" },
+          { "$ref": "#/parameters/RequestIdHeader" },
+          { "$ref": "#/parameters/IdempotencyKeyHeader" },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": { "$ref": "#/definitions/DecomposeRequest" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Decomposed task_core, vault_ticket, and separation telemetry.",
+            "schema": { "$ref": "#/definitions/DecomposeResponse" }
+          },
+          "422": {
+            "description": "Separation gate blocked (SEPARATION_GATE_BLOCKED).",
+            "schema": { "$ref": "#/definitions/OrthoCoreError" }
+          }
+        }
+      }
+    },
+    "/v1/rehydrate": {
+      "post": {
+        "operationId": "rehydrate",
+        "summary": "Rehydrate model completion deterministically",
+        "description": "Restores original literals from vault_ticket into customer model output and scrubs single-use vault state.",
+        "parameters": [
+          { "$ref": "#/parameters/ContractVersionHeader" },
+          { "$ref": "#/parameters/RequestIdHeader" },
+          { "$ref": "#/parameters/IdempotencyKeyHeader" },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": { "$ref": "#/definitions/RehydrateRequest" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Deterministically rehydrated text and round_trip_verification.",
+            "schema": { "$ref": "#/definitions/RehydrateResponse" }
+          },
+          "410": {
+            "description": "Vault ticket already consumed or expired.",
+            "schema": { "$ref": "#/definitions/OrthoCoreError" }
+          }
+        }
+      }
+    },
+    "/v1/vault/scrub": {
+      "post": {
+        "operationId": "vaultScrub",
+        "summary": "Zeroize transient vault_ticket state",
+        "description": "Explicitly scrubs a single-use vault_ticket from enclave memory.",
+        "parameters": [
+          { "$ref": "#/parameters/ContractVersionHeader" },
+          { "$ref": "#/parameters/RequestIdHeader" },
+          { "$ref": "#/parameters/IdempotencyKeyHeader" },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": { "$ref": "#/definitions/VaultScrubRequest" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Vault ticket zeroization acknowledgement.",
+            "schema": { "$ref": "#/definitions/VaultScrubResponse" }
+          }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "RagIngestRequest": {
+      "type": "object",
+      "required": ["schema_version", "request_id", "doc_id", "title", "text"],
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": { "type": "integer", "enum": [1], "default": 1 },
+        "request_id": { "type": "string", "description": "Lowercase UUIDv7" },
+        "doc_id": { "type": "string", "minLength": 1, "maxLength": 256 },
+        "title": { "type": "string", "default": "" },
+        "text": { "type": "string", "minLength": 1, "description": "UTF-8 NFC <= 262144 bytes" },
+        "sir_threshold": { "type": "number", "minimum": 0.15, "maximum": 0.65, "default": 0.35 },
+        "intent_threshold": { "type": "number", "minimum": 0.05, "maximum": 0.95, "default": 0.35 },
+        "embedding": { "type": "array", "items": { "type": "number" } },
+        "calibration": { "type": "object" }
+      }
+    },
+    "RagRetrieveRequest": {
+      "type": "object",
+      "required": ["schema_version", "request_id", "query", "top_k", "candidate_pool_n", "sir_threshold"],
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": { "type": "integer", "enum": [1], "default": 1 },
+        "request_id": { "type": "string", "description": "Lowercase UUIDv7" },
+        "query": { "type": "string", "minLength": 1, "description": "UTF-8 NFC <= 262144 bytes" },
+        "top_k": { "type": "integer", "minimum": 1, "maximum": 100, "default": 10 },
+        "candidate_pool_n": { "type": "integer", "minimum": 1, "maximum": 512, "default": 50 },
+        "sir_threshold": { "type": "number", "minimum": 0.15, "maximum": 0.65, "default": 0.35 },
+        "intent_threshold": { "type": "number", "minimum": 0.05, "maximum": 0.95, "default": 0.35 },
+        "calibration": { "type": "object" }
+      }
+    },
+    "SealedRagEnvelope": {
+      "type": "object",
+      "properties": {
+        "schema_version": { "type": "integer" },
+        "body": { "type": "object" },
+        "attestation": {
+          "type": "object",
+          "properties": {
+            "vault_ticket": { "type": "string" },
+            "receipt_sha256": { "type": "string" },
+            "signature": { "type": "string" },
+            "single_use_enforced": { "type": "boolean" }
+          }
+        }
+      }
+    },
+    "DecomposeRequest": {
+      "type": "object",
+      "required": ["schema_version", "request_id", "execution_mode", "input_payload", "separation_policy", "return_token_saliency"],
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": { "type": "integer", "enum": [1], "default": 1 },
+        "request_id": { "type": "string" },
+        "execution_mode": { "type": "string", "enum": ["vpc_sidecar"], "default": "vpc_sidecar" },
+        "input_payload": {
+          "type": "object",
+          "required": ["kind", "text", "token_limit"],
+          "properties": {
+            "kind": { "type": "string", "enum": ["raw_text", "structured_json", "chat_messages"], "default": "raw_text" },
+            "text": { "type": "string" },
+            "token_limit": { "type": "integer", "minimum": 1, "maximum": 4096, "default": 4096 }
+          }
+        },
+        "separation_policy": {
+          "type": "object",
+          "required": ["clamp_private", "clamp_style", "drop_noise", "target_task_equivalencefloor", "max_mi_leakage_bits"],
+          "properties": {
+            "clamp_private": { "type": "number", "minimum": 0.0, "maximum": 1.0, "default": 1.0 },
+            "clamp_style": { "type": "number", "minimum": 0.0, "maximum": 1.0, "default": 1.0 },
+            "drop_noise": { "type": "boolean", "default": true },
+            "target_task_equivalencefloor": { "type": "number", "minimum": 0.9, "maximum": 1.0, "default": 0.995 },
+            "max_mi_leakage_bits": { "type": "number", "minimum": 0.0001, "maximum": 1.0, "default": 0.01 }
+          }
+        },
+        "return_token_saliency": { "type": "boolean", "default": false }
+      }
+    },
+    "DecomposeResponse": {
+      "type": "object",
+      "properties": {
+        "schema_version": { "type": "integer" },
+        "request_id": { "type": "string" },
+        "status": { "type": "string" },
+        "task_core": { "type": "string" },
+        "vault_ticket": { "type": "string" },
+        "core_proof_digest": { "type": "string" }
+      }
+    },
+    "RehydrateRequest": {
+      "type": "object",
+      "required": ["schema_version", "request_id", "vault_ticket", "llm_task_output", "target_style_register", "consume_and_scrub_vault_ticket"],
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": { "type": "integer", "enum": [1], "default": 1 },
+        "request_id": { "type": "string" },
+        "vault_ticket": { "type": "string" },
+        "llm_task_output": { "type": "string" },
+        "target_style_register": {
+          "type": "string",
+          "enum": ["neutral_institutional_brief", "concise_technical_bullet", "preserve_llm_default", "executive_summary"],
+          "default": "neutral_institutional_brief"
+        },
+        "consume_and_scrub_vault_ticket": { "type": "boolean", "default": true }
+      }
+    },
+    "RehydrateResponse": {
+      "type": "object",
+      "properties": {
+        "schema_version": { "type": "integer" },
+        "request_id": { "type": "string" },
+        "status": { "type": "string" },
+        "rehydrated_text": { "type": "string" },
+        "round_trip_verification": { "type": "object" }
+      }
+    },
+    "VaultScrubRequest": {
+      "type": "object",
+      "required": ["schema_version", "request_id", "vault_ticket"],
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": { "type": "integer", "enum": [1], "default": 1 },
+        "request_id": { "type": "string" },
+        "vault_ticket": { "type": "string" }
+      }
+    },
+    "VaultScrubResponse": {
+      "type": "object",
+      "properties": {
+        "schema_version": { "type": "integer" },
+        "request_id": { "type": "string" },
+        "status": { "type": "string" },
+        "vault_ticket": { "type": "string" },
+        "vault_ticket_scrubbed": { "type": "boolean" }
+      }
+    },
+    "OrthoCoreError": {
+      "type": "object",
+      "properties": {
+        "schema_version": { "type": "integer" },
+        "request_id": { "type": "string" },
+        "error_code": { "type": "string" },
+        "reason_code": { "type": "string" },
+        "retryable": { "type": "boolean" },
+        "detail": { "type": "string" }
+      }
+    }
+  }
+}
