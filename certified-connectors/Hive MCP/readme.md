@@ -1,6 +1,8 @@
-# Hive MCP
+# Hive
 
-[Hive](https://hive.com/) is an AI-native project management, resource planning, and collaboration platform built for teams. The **Hive MCP** server exposes Hive's production Model Context Protocol (MCP) Streamable HTTP endpoint (`https://hive-mind.hive.com/mcp`) so agents can securely discover and invoke Hive tools under the signed-in user's workspace permissions.
+Find and update projects and actions in Hive from Copilot, using your existing Hive permissions.
+
+[Hive](https://hive.com/) is an AI-native project management, resource planning, and collaboration platform built for teams. The **Hive** connector exposes Hive's production Model Context Protocol (MCP) Streamable HTTP endpoint (`https://hive-mind.hive.com/mcp`) so agents can securely discover and invoke Hive tools under the signed-in user's workspace permissions.
 
 ## Publisher
 
@@ -31,7 +33,7 @@ Every tool call executes strictly under the authenticated Hive user's role and w
 
 Authentication uses **OAuth 2.0 Authorization Code flow with PKCE (`S256`)** against Hive's authorization server (`https://auth.hive.com`):
 
-1. Add the **Hive MCP** connection to your agent.
+1. Add the **Hive** connection to your agent.
 2. Select **Sign in** and authenticate with your Hive account (`app.hive.com`).
 3. Review and approve the requested scopes (`mcp:read`, `mcp:write`) on the Hive consent screen.
 4. Once approved, access tokens and refresh tokens are managed automatically.
