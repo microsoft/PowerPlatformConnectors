@@ -27,7 +27,7 @@ Retrieves the full details of a single secret by its unique record UID, includin
 
 ### Create Secret
 
-Creates a new login-type secret record in a specified Keeper Vault shared folder.
+Creates a new login-type secret record in a specified Keeper Vault folder: a classic shared folder, a shared subfolder, or a Nested Shared Folder (NSF).
 
 ### Update Secret
 
@@ -35,7 +35,7 @@ Updates one or more fields on an existing secret identified by its UID. Only the
 
 ### List Folders
 
-Returns all folders accessible by the configured KSM application, including each folder's UID, name, parent folder UID, and record count.
+Returns all folders accessible by the configured KSM application, including each folder's UID, name, parent folder UID, and folder type (`classic` or `nsf`). Both classic shared folders and Nested Shared Folders (NSF) are supported.
 
 ## Obtaining Credentials
 
@@ -80,7 +80,10 @@ All subsequent actions using this connector will reuse the same connection.
 - **Login record type only**: The Create secret operation currently supports the `login` record type. Other Keeper record types (SSH keys, database credentials, etc.) are not supported for creation through this connector.
 - **One-time access token**: The KSM one-time access token can only be used once. After the initial binding, the middleware uses the derived configuration stored in the `KSM_CONFIG` environment variable (Azure Key Vault reference). To rotate the token, generate a new one from the Admin Console and update the application setting.
 - **Folder creation not supported**: You cannot create new folders through this connector. Folders must be created in the Keeper Vault or Admin Console.
-- **Shared folder requirement**: The `folder_uid` parameter in the Create secret operation must reference a shared folder that the KSM application has explicit write access to. Private or unshared folders will return a 400 error.
+- **Shared folder requirement**: The `folder_uid` parameter in the Create secret operation must reference a classic shared folder, shared subfolder, or Nested Shared Folder (NSF) that the KSM application has explicit write access to. Private or unshared folders will return a 400 error.
+- **NSF folder listing**: Nested Shared Folders are listed only when they contain at least one record, and are returned without a parent folder UID. NSF folders cannot be created, renamed, or deleted through this connector.
+- **Error handling**: A 403 means the Keeper application has read-only access to the folder or secret. 429 and 503 include a `Retry-After` value; 502 and 504 mean Keeper was unreachable or too slow (the middleware waits at most 30 seconds).
+- **Folder labels**: Folder pickers show the folder kind in brackets, for example `Finance [Classic]` or `Platform Team [NSF]`.
 - **File attachments**: Secrets with file attachments are listed but the attachment binary content is not returned through this connector.
 - **Rate limits**: Request throughput is governed by your Keeper Security subscription tier and the Azure Function App scaling configuration (Consumption plan, App Service plan, etc.).
 - **Cold start latency**: If the Azure Function App runs on a Consumption plan, the first request after an idle period may experience cold start latency (typically 2-5 seconds).
