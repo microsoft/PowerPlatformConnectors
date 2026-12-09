@@ -1,0 +1,2941 @@
+{
+  "swagger": "2.0",
+  "info": {
+    "title": "DigiSign - List",
+    "description": "Provides actions for envelope and document retrieval. Supports exchanging credentials for a token, listing envelopes, retrieving envelope, document, recipient, and signature tag details, downloading signed envelopes or documents, listing users, viewing account details, and making universal calls.",
+    "version": "1.0.0",
+    "contact": {
+      "name": "Lukas Toman",
+      "url": "https://github.com/toman-lukas85",
+      "email": "toman_lukas@icloud.com"
+    }
+  },
+  "host": "api.digisign.org",
+  "basePath": "/",
+  "schemes": [
+    "https"
+  ],
+  "consumes": [
+    "application/json"
+  ],
+  "produces": [
+    "application/json"
+  ],
+  "x-ms-connection-parameters": {
+    "username": {
+      "type": "securestring",
+      "uiDefinition": {
+        "displayName": "Access Key (accessKey)",
+        "description": "API Access Key from Digisign",
+        "tooltip": "Enter your Digisign accessKey"
+      },
+      "constraints": {
+        "required": "true"
+      }
+    },
+    "password": {
+      "type": "securestring",
+      "uiDefinition": {
+        "displayName": "Secret Key (secretKey)",
+        "description": "API Secret Key from Digisign",
+        "tooltip": "Enter your Digisign secretKey",
+        "uiControl": "password"
+      },
+      "constraints": {
+        "required": "true"
+      }
+    },
+    "environment": {
+      "type": "string",
+      "uiDefinition": {
+        "displayName": "Environment URL",
+        "description": "Base URL of the Digisign API.",
+        "tooltip": "Select Staging or Production, or enter a custom URL",
+        "constraints": {
+          "required": "true",
+          "allowedValues": [
+            {
+              "text": "Production (https://api.digisign.org)",
+              "value": "https://api.digisign.org"
+            },
+            {
+              "text": "Staging (https://api.staging.digisign.org)",
+              "value": "https://api.staging.digisign.org"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "securityDefinitions": {
+    "basicAuth": {
+      "type": "basic",
+      "description": "Username = accessKey, Password = secretKey"
+    }
+  },
+  "security": [
+    {
+      "basicAuth": []
+    }
+  ],
+  "x-code": {
+    "className": "CustomConnectorCode",
+    "methodName": "PreRequest"
+  },
+  "paths": {
+    "/api/auth-token": {
+      "post": {
+        "summary": "Exchange Keys for Bearer Token",
+        "description": "Exchanges your API accessKey and secretKey for a short-lived Bearer token to authorize subsequent requests.",
+        "operationId": "authToken",
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "type": "object",
+              "properties": {
+                "accessKey": {
+                  "type": "string",
+                  "x-ms-summary": "Access Key",
+                  "description": "API Access Key from Digisign",
+                  "example": "019ee470-a0c2-72a9-a666-9ced47485a9b"
+                },
+                "secretKey": {
+                  "type": "string",
+                  "x-ms-summary": "Secret Key",
+                  "description": "API Secret Key from Digisign",
+                  "example": "c76a5bf4d284a0c8b3e8ee9fbc5a01d3"
+                }
+              },
+              "required": [
+                "accessKey",
+                "secretKey"
+              ],
+              "example": {
+                "accessKey": "019ee470-a0c2-72a9-a666-9ced47485a9b",
+                "secretKey": "c76a5bf4d284a0c8b3e8ee9fbc5a01d3"
+              }
+            },
+            "description": "Request Body",
+            "x-ms-body-example": {
+              "accessKey": "019ee470-a0c2-72a9-a666-9ced47485a9b",
+              "secretKey": "c76a5bf4d284a0c8b3e8ee9fbc5a01d3"
+            },
+            "x-ms-summary": "Parameters"
+          },
+          {
+            "name": "x-environment",
+            "in": "header",
+            "required": false,
+            "type": "string",
+            "default": "https://api.digisign.org",
+            "x-ms-visibility": "advanced",
+            "description": "Target Environment URL",
+            "x-ms-summary": "X Environment"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Token returned",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "token": {
+                  "type": "string"
+                },
+                "expiresIn": {
+                  "type": "integer",
+                  "format": "int32"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request - Invalid parameters or request body."
+          },
+          "401": {
+            "description": "Unauthorized - Missing or invalid credentials."
+          },
+          "403": {
+            "description": "Forbidden - Access denied."
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error - Something went wrong on the server."
+          }
+        },
+        "x-ms-visibility": "advanced"
+      }
+    },
+    "/api/envelopes": {
+      "get": {
+        "summary": "List Envelopes",
+        "description": "Retrieves a list of envelopes with support for paging and filtering by status, name, or metadata.",
+        "operationId": "getEnvelopes",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32",
+            "default": 1,
+            "x-ms-summary": "Page",
+            "description": "Page number of the collection."
+          },
+          {
+            "name": "itemsPerPage",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32",
+            "default": 30,
+            "x-ms-summary": "Items Per Page",
+            "description": "Number of envelopes to return per page."
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "x-ms-summary": "Status",
+            "description": "Filter envelopes by status (e.g. draft, sent, completed, cancelled)."
+          },
+          {
+            "name": "name",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "x-ms-summary": "Name",
+            "description": "Filter envelopes by partial name match."
+          },
+          {
+            "name": "metadata",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "x-ms-summary": "Metadata",
+            "description": "Filter envelopes by custom metadata value."
+          },
+          {
+            "name": "x-environment",
+            "in": "header",
+            "required": false,
+            "type": "string",
+            "default": "https://api.digisign.org",
+            "x-ms-visibility": "advanced",
+            "description": "Target Environment URL",
+            "x-ms-summary": "X Environment"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of envelopes returned successfully",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "items": {
+                  "type": "array",
+                  "x-ms-summary": "Items",
+                  "description": "List of envelopes",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "x-ms-summary": "Envelope ID",
+                        "description": "Unique identifier of the envelope"
+                      },
+                      "name": {
+                        "type": "string",
+                        "x-ms-summary": "Name",
+                        "description": "Name of the envelope"
+                      },
+                      "status": {
+                        "type": "string",
+                        "x-ms-summary": "Status",
+                        "description": "Current status of the envelope"
+                      },
+                      "createdAt": {
+                        "type": "string",
+                        "x-ms-summary": "Created At",
+                        "description": "Timestamp when the envelope was created"
+                      },
+                      "discardedAt": {
+                        "type": "string",
+                        "x-ms-summary": "Discarded At",
+                        "description": "Timestamp when the envelope was discarded"
+                      },
+                      "metadata": {
+                        "type": "string",
+                        "x-ms-summary": "Metadata",
+                        "description": "Custom metadata associated with the envelope"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request - Invalid parameters or request body."
+          },
+          "401": {
+            "description": "Unauthorized - Missing or invalid credentials."
+          },
+          "403": {
+            "description": "Forbidden - Access denied."
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error - Something went wrong on the server."
+          }
+        },
+        "tags": [
+          "Envelopes"
+        ],
+        "x-ms-visibility": "important"
+      }
+    },
+    "/api/envelopes/{envelopeId}": {
+      "get": {
+        "summary": "Get Envelope",
+        "description": "Retrieves the details and current status of a specific envelope by its ID.",
+        "operationId": "getEnvelope",
+        "parameters": [
+          {
+            "name": "envelopeId",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "x-ms-summary": "Envelope ID",
+            "description": "Unique identifier of the envelope.",
+            "x-ms-url-encoding": "single"
+          },
+          {
+            "name": "x-environment",
+            "in": "header",
+            "required": false,
+            "type": "string",
+            "default": "https://api.digisign.org",
+            "x-ms-visibility": "advanced",
+            "description": "Target Environment URL",
+            "x-ms-summary": "X Environment"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Envelope details returned",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "type": "string"
+                },
+                "metadata": {
+                  "type": "string"
+                },
+                "documents": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "metadata": {
+                        "type": "string"
+                      },
+                      "file": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "originalName": {
+                            "type": "string"
+                          },
+                          "mimeType": {
+                            "type": "string"
+                          },
+                          "size": {
+                            "type": "integer"
+                          },
+                          "sha1Checksum": {
+                            "type": "string"
+                          },
+                          "metadata": {
+                            "type": "object",
+                            "properties": {
+                              "pdf.pages.1.height": {
+                                "type": "integer"
+                              },
+                              "pdf.pages.1.width": {
+                                "type": "integer"
+                              },
+                              "pdf.pages.2.height": {
+                                "type": "integer"
+                              },
+                              "pdf.pages.2.width": {
+                                "type": "integer"
+                              },
+                              "pdf.pages.count": {
+                                "type": "integer"
+                              },
+                              "pdf.security": {
+                                "type": "boolean"
+                              }
+                            }
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "createdAt": {
+                            "type": "string"
+                          },
+                          "updatedAt": {
+                            "type": "string"
+                          },
+                          "category": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "position": {
+                        "type": "integer"
+                      },
+                      "signable": {
+                        "type": "boolean"
+                      },
+                      "fromTemplate": {
+                        "type": "boolean"
+                      },
+                      "labelPositioning": {
+                        "type": "string"
+                      },
+                      "labelPositionX": {
+                        "type": "integer"
+                      },
+                      "labelPositionY": {
+                        "type": "integer"
+                      },
+                      "signatureValidity": {
+                        "type": "string"
+                      },
+                      "invalidatedAt": {
+                        "type": "string"
+                      },
+                      "invalidate": {
+                        "type": "boolean"
+                      },
+                      "hasSignatures": {
+                        "type": "boolean"
+                      },
+                      "timestampEnabled": {
+                        "type": "boolean"
+                      },
+                      "timestampsRenewalPeriod": {
+                        "type": "string"
+                      },
+                      "id": {
+                        "type": "string"
+                      },
+                      "createdAt": {
+                        "type": "string"
+                      },
+                      "updatedAt": {
+                        "type": "string"
+                      },
+                      "assignments": {
+                        "type": "object"
+                      }
+                    }
+                  }
+                },
+                "recipients": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "status": {
+                        "type": "string"
+                      },
+                      "metadata": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "alias": {
+                        "type": "string"
+                      },
+                      "email": {
+                        "type": "string"
+                      },
+                      "sentAt": {
+                        "type": "string"
+                      },
+                      "deliveredAt": {
+                        "type": "string"
+                      },
+                      "nonDeliveredAt": {
+                        "type": "string"
+                      },
+                      "nonDeliveryReason": {
+                        "type": "string"
+                      },
+                      "authFailedAt": {
+                        "type": "string"
+                      },
+                      "signedAt": {
+                        "type": "string"
+                      },
+                      "downloadedAt": {
+                        "type": "string"
+                      },
+                      "declinedAt": {
+                        "type": "string"
+                      },
+                      "declineReason": {
+                        "type": "string"
+                      },
+                      "disapprovedAt": {
+                        "type": "string"
+                      },
+                      "cancelledAt": {
+                        "type": "string"
+                      },
+                      "withdrawnAt": {
+                        "type": "string"
+                      },
+                      "fromTemplate": {
+                        "type": "boolean"
+                      },
+                      "contactPrefilled": {
+                        "type": "boolean"
+                      },
+                      "authFailedReason": {
+                        "type": "string"
+                      },
+                      "delegatedFrom": {
+                        "type": "string"
+                      },
+                      "scenarioVersion": {
+                        "type": "string"
+                      },
+                      "approval": {
+                        "type": "object",
+                        "properties": {
+                          "result": {
+                            "type": "string"
+                          },
+                          "time": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "createdAt": {
+                            "type": "string"
+                          },
+                          "updatedAt": {
+                            "type": "string"
+                          },
+                          "confirmationId": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "signedDocumentsDeliveredAt": {
+                        "type": "string"
+                      },
+                      "signedDocumentsNonDeliveredAt": {
+                        "type": "string"
+                      },
+                      "signedDocumentsNonDeliveredReason": {
+                        "type": "string"
+                      },
+                      "withdrawal": {
+                        "type": "string"
+                      },
+                      "mobile": {
+                        "type": "string"
+                      },
+                      "company": {
+                        "type": "string"
+                      },
+                      "function": {
+                        "type": "string"
+                      },
+                      "contractingParty": {
+                        "type": "string"
+                      },
+                      "birthdate": {
+                        "type": "string"
+                      },
+                      "birthnumber": {
+                        "type": "string"
+                      },
+                      "role": {
+                        "type": "string"
+                      },
+                      "type": {
+                        "type": "string"
+                      },
+                      "signatureType": {
+                        "type": "string"
+                      },
+                      "authenticationOnOpen": {
+                        "type": "string"
+                      },
+                      "authenticationOnSignature": {
+                        "type": "string"
+                      },
+                      "authenticationOnDownload": {
+                        "type": "string"
+                      },
+                      "emailBody": {
+                        "type": "string"
+                      },
+                      "emailBodyCompleted": {
+                        "type": "string"
+                      },
+                      "language": {
+                        "type": "string"
+                      },
+                      "channelForSigner": {
+                        "type": "string"
+                      },
+                      "channelForDownload": {
+                        "type": "string"
+                      },
+                      "signingOrder": {
+                        "type": "integer"
+                      },
+                      "bankIdScopes": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "intermediaryName": {
+                        "type": "string"
+                      },
+                      "intermediaryEmail": {
+                        "type": "string"
+                      },
+                      "visibleFields": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "validatedFields": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "identifyValidatedFields": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "delegation": {
+                        "type": "boolean"
+                      },
+                      "identificationNumber": {
+                        "type": "string"
+                      },
+                      "address": {
+                        "type": "string"
+                      },
+                      "autoplacementTagPlaceholder": {
+                        "type": "string"
+                      },
+                      "autoplacementTagPositioning": {
+                        "type": "string"
+                      },
+                      "autoplacementTagSize": {
+                        "type": "string"
+                      },
+                      "scenario": {
+                        "type": "string"
+                      },
+                      "identifyScenario": {
+                        "type": "string"
+                      },
+                      "approvalMode": {
+                        "type": "string"
+                      },
+                      "approveDocumentsAtOnce": {
+                        "type": "boolean"
+                      },
+                      "channelForNotifications": {
+                        "type": "string"
+                      },
+                      "notificationChannels": {
+                        "type": "object",
+                        "properties": {
+                          "declined": {
+                            "type": "string"
+                          },
+                          "disapproved": {
+                            "type": "string"
+                          },
+                          "expired": {
+                            "type": "string"
+                          },
+                          "authFailed": {
+                            "type": "string"
+                          },
+                          "deliveryFailed": {
+                            "type": "string"
+                          },
+                          "identificationDenied": {
+                            "type": "string"
+                          },
+                          "deleted": {
+                            "type": "string"
+                          },
+                          "cancelled": {
+                            "type": "string"
+                          },
+                          "afterSent": {
+                            "type": "string"
+                          },
+                          "envelopeNotification": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "signDocumentsAtOnce": {
+                        "type": "boolean"
+                      },
+                      "id": {
+                        "type": "string"
+                      },
+                      "createdAt": {
+                        "type": "string"
+                      },
+                      "updatedAt": {
+                        "type": "string"
+                      },
+                      "attachmentsStatus": {
+                        "type": "string"
+                      },
+                      "identification": {
+                        "type": "string"
+                      },
+                      "notificationCopies": {
+                        "type": "array",
+                        "items": {
+                          "type": "object"
+                        }
+                      },
+                      "scenarioVersionInfo": {
+                        "type": "string"
+                      },
+                      "identifyScenarioInfo": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                },
+                "notifications": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "status": {
+                        "type": "string"
+                      },
+                      "type": {
+                        "type": "string"
+                      },
+                      "days": {
+                        "type": "integer"
+                      },
+                      "sentAt": {
+                        "type": "string"
+                      },
+                      "cancelledAt": {
+                        "type": "string"
+                      },
+                      "id": {
+                        "type": "string"
+                      },
+                      "createdAt": {
+                        "type": "string"
+                      },
+                      "updatedAt": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                },
+                "name": {
+                  "type": "string"
+                },
+                "emailBody": {
+                  "type": "string"
+                },
+                "emailBodyCompleted": {
+                  "type": "string"
+                },
+                "senderName": {
+                  "type": "string"
+                },
+                "senderEmail": {
+                  "type": "string"
+                },
+                "signatureType": {
+                  "type": "string"
+                },
+                "authenticationOnOpen": {
+                  "type": "string"
+                },
+                "authenticationOnSignature": {
+                  "type": "string"
+                },
+                "authenticationOnDownload": {
+                  "type": "string"
+                },
+                "language": {
+                  "type": "string"
+                },
+                "channelForSigner": {
+                  "type": "string"
+                },
+                "channelForDownload": {
+                  "type": "string"
+                },
+                "validTo": {
+                  "type": "string"
+                },
+                "sentAt": {
+                  "type": "string"
+                },
+                "sentBy": {
+                  "type": "object",
+                  "properties": {
+                    "blame": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "sealedAt": {
+                  "type": "string"
+                },
+                "completedAt": {
+                  "type": "string"
+                },
+                "template": {
+                  "type": "string"
+                },
+                "properties": {
+                  "type": "object",
+                  "properties": {
+                    "mergeDocuments": {
+                      "type": "boolean"
+                    },
+                    "mergedDocumentName": {
+                      "type": "string"
+                    },
+                    "declineAllowed": {
+                      "type": "boolean"
+                    },
+                    "declineReasonRequired": {
+                      "type": "boolean"
+                    },
+                    "signatureTagParts": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "labelPositioning": {
+                      "type": "string"
+                    },
+                    "attachDocumentsToSignedEmail": {
+                      "type": "boolean"
+                    },
+                    "attachDocumentsToSentEmail": {
+                      "type": "boolean"
+                    },
+                    "generateSignatureSheet": {
+                      "type": "boolean"
+                    },
+                    "auditLogAvailableToAllRecipients": {
+                      "type": "boolean"
+                    },
+                    "auditLogAvailableToAccountUsers": {
+                      "type": "boolean"
+                    },
+                    "defaultTimestampDocuments": {
+                      "type": "boolean"
+                    },
+                    "timestampAuditLog": {
+                      "type": "boolean"
+                    },
+                    "timestampingAuthorities": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "sendCompleted": {
+                      "type": "boolean"
+                    },
+                    "expirationPeriod": {
+                      "type": "object",
+                      "properties": {
+                        "value": {
+                          "type": "integer"
+                        },
+                        "unit": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "expirationTimeOfDay": {
+                      "type": "string"
+                    },
+                    "discardCompletedAfterPeriod": {
+                      "type": "object",
+                      "properties": {
+                        "value": {
+                          "type": "string"
+                        },
+                        "unit": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "channelForSender": {
+                      "type": "string"
+                    },
+                    "consumerWithdrawalPeriod": {
+                      "type": "string"
+                    },
+                    "consumerGuide": {
+                      "type": "string"
+                    },
+                    "timestampsEnabled": {
+                      "type": "boolean"
+                    },
+                    "defaultTimestampsRenewalPeriod": {
+                      "type": "string"
+                    },
+                    "timestampAuditLogRenewalPeriod": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "string"
+                    },
+                    "updatedAt": {
+                      "type": "string"
+                    },
+                    "sendDocumentsAsEmailAttachment": {
+                      "type": "boolean"
+                    },
+                    "timestampDocuments": {
+                      "type": "boolean"
+                    },
+                    "discardCompletedAfter": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "labels": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  }
+                },
+                "sentWithSignatureScenarios": {
+                  "type": "boolean"
+                },
+                "category": {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "id": {
+                  "type": "string"
+                },
+                "createdAt": {
+                  "type": "string"
+                },
+                "updatedAt": {
+                  "type": "string"
+                },
+                "emailSubject": {
+                  "type": "string"
+                },
+                "expiration": {
+                  "type": "integer"
+                },
+                "timestampDocuments": {
+                  "type": "boolean"
+                },
+                "sendCompleted": {
+                  "type": "boolean"
+                },
+                "createdBy": {
+                  "type": "object",
+                  "properties": {
+                    "blame": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request - Invalid parameters or request body."
+          },
+          "401": {
+            "description": "Unauthorized - Missing or invalid credentials."
+          },
+          "403": {
+            "description": "Forbidden - Access denied."
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error - Something went wrong on the server."
+          }
+        },
+        "x-ms-visibility": "important"
+      }
+    },
+    "/api/envelopes/{envelopeId}/documents/{documentId}": {
+      "get": {
+        "summary": "Get Document",
+        "description": "Retrieves details and metadata of a specific document linked within an envelope.",
+        "operationId": "getDocument",
+        "parameters": [
+          {
+            "name": "envelopeId",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "x-ms-summary": "Envelope ID",
+            "description": "Unique identifier of the envelope.",
+            "x-ms-url-encoding": "single"
+          },
+          {
+            "name": "documentId",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "x-ms-summary": "Document ID",
+            "description": "Unique identifier of the document.",
+            "x-ms-url-encoding": "single"
+          },
+          {
+            "name": "x-environment",
+            "in": "header",
+            "required": false,
+            "type": "string",
+            "default": "https://api.digisign.org",
+            "x-ms-visibility": "advanced",
+            "description": "Target Environment URL",
+            "x-ms-summary": "X Environment"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Document details returned",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "file": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "originalName": {
+                      "type": "string"
+                    },
+                    "mimeType": {
+                      "type": "string"
+                    },
+                    "size": {
+                      "type": "integer"
+                    },
+                    "sha1Checksum": {
+                      "type": "string"
+                    },
+                    "metadata": {
+                      "type": "object",
+                      "properties": {
+                        "pdf.pages.1.height": {
+                          "type": "integer"
+                        },
+                        "pdf.pages.1.width": {
+                          "type": "integer"
+                        },
+                        "pdf.pages.2.height": {
+                          "type": "integer"
+                        },
+                        "pdf.pages.2.width": {
+                          "type": "integer"
+                        },
+                        "pdf.pages.count": {
+                          "type": "integer"
+                        },
+                        "pdf.security": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "string"
+                    },
+                    "updatedAt": {
+                      "type": "string"
+                    },
+                    "category": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "tags": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  }
+                },
+                "position": {
+                  "type": "integer"
+                },
+                "signable": {
+                  "type": "boolean"
+                },
+                "fromTemplate": {
+                  "type": "boolean"
+                },
+                "labelPositioning": {
+                  "type": "string"
+                },
+                "labelPositionX": {
+                  "type": "integer"
+                },
+                "labelPositionY": {
+                  "type": "integer"
+                },
+                "signatureValidity": {
+                  "type": "string"
+                },
+                "invalidate": {
+                  "type": "boolean"
+                },
+                "hasSignatures": {
+                  "type": "boolean"
+                },
+                "timestampEnabled": {
+                  "type": "boolean"
+                },
+                "id": {
+                  "type": "string"
+                },
+                "createdAt": {
+                  "type": "string"
+                },
+                "updatedAt": {
+                  "type": "string"
+                },
+                "assignments": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request - Invalid parameters or request body."
+          },
+          "401": {
+            "description": "Unauthorized - Missing or invalid credentials."
+          },
+          "403": {
+            "description": "Forbidden - Access denied."
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error - Something went wrong on the server."
+          }
+        },
+        "x-ms-visibility": "important"
+      }
+    },
+    "/api/envelopes/{envelopeId}/recipients/{recipientId}": {
+      "get": {
+        "summary": "Get Recipient",
+        "description": "Retrieves details of a specific recipient in an envelope.",
+        "operationId": "getRecipient",
+        "parameters": [
+          {
+            "name": "envelopeId",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "x-ms-summary": "Envelope ID",
+            "description": "Unique identifier of the envelope.",
+            "x-ms-url-encoding": "single"
+          },
+          {
+            "name": "recipientId",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "x-ms-summary": "Recipient ID",
+            "description": "Unique identifier of the recipient.",
+            "x-ms-url-encoding": "single"
+          },
+          {
+            "name": "x-environment",
+            "in": "header",
+            "required": false,
+            "type": "string",
+            "default": "https://api.digisign.org",
+            "x-ms-visibility": "advanced",
+            "description": "Target Environment URL",
+            "x-ms-summary": "X Environment"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Recipient details returned",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "type": "string"
+                },
+                "metadata": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "email": {
+                  "type": "string"
+                },
+                "sentAt": {
+                  "type": "string"
+                },
+                "deliveredAt": {
+                  "type": "string"
+                },
+                "signedAt": {
+                  "type": "string"
+                },
+                "downloadedAt": {
+                  "type": "string"
+                },
+                "tags": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "scale": {
+                        "type": "integer"
+                      },
+                      "id": {
+                        "type": "string"
+                      },
+                      "createdAt": {
+                        "type": "string"
+                      },
+                      "updatedAt": {
+                        "type": "string"
+                      },
+                      "type": {
+                        "type": "string"
+                      },
+                      "resolved": {
+                        "type": "boolean"
+                      },
+                      "placeholder": {
+                        "type": "string"
+                      },
+                      "page": {
+                        "type": "integer"
+                      },
+                      "xPosition": {
+                        "type": "integer"
+                      },
+                      "yPosition": {
+                        "type": "integer"
+                      },
+                      "positioning": {
+                        "type": "string"
+                      },
+                      "required": {
+                        "type": "boolean"
+                      },
+                      "fromTemplate": {
+                        "type": "boolean"
+                      },
+                      "customIdentifier": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                },
+                "emailMessageEvents": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "event": {
+                        "type": "object",
+                        "properties": {
+                          "event": {
+                            "type": "string"
+                          },
+                          "eventRecipientEmail": {
+                            "type": "string"
+                          },
+                          "emailMessage": {
+                            "type": "object",
+                            "properties": {
+                              "type": {
+                                "type": "string"
+                              },
+                              "createdAt": {
+                                "type": "string"
+                              },
+                              "id": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "statusMessage": {
+                            "type": "string"
+                          },
+                          "eventAt": {
+                            "type": "string"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "createdAt": {
+                            "type": "string"
+                          },
+                          "updatedAt": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "deliveryStatusMessage": {
+                        "type": "string"
+                      },
+                      "id": {
+                        "type": "string"
+                      },
+                      "createdAt": {
+                        "type": "string"
+                      },
+                      "updatedAt": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                },
+                "fromTemplate": {
+                  "type": "boolean"
+                },
+                "contactPrefilled": {
+                  "type": "boolean"
+                },
+                "signedDocumentsDeliveredAt": {
+                  "type": "string"
+                },
+                "mobile": {
+                  "type": "string"
+                },
+                "company": {
+                  "type": "string"
+                },
+                "function": {
+                  "type": "string"
+                },
+                "contractingParty": {
+                  "type": "string"
+                },
+                "birthdate": {
+                  "type": "string"
+                },
+                "birthnumber": {
+                  "type": "string"
+                },
+                "role": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string"
+                },
+                "signatureType": {
+                  "type": "string"
+                },
+                "authenticationOnOpen": {
+                  "type": "string"
+                },
+                "authenticationOnSignature": {
+                  "type": "string"
+                },
+                "authenticationOnDownload": {
+                  "type": "string"
+                },
+                "language": {
+                  "type": "string"
+                },
+                "channelForSigner": {
+                  "type": "string"
+                },
+                "channelForDownload": {
+                  "type": "string"
+                },
+                "signingOrder": {
+                  "type": "integer"
+                },
+                "bankIdScopes": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "intermediaryName": {
+                  "type": "string"
+                },
+                "intermediaryEmail": {
+                  "type": "string"
+                },
+                "visibleFields": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "validatedFields": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "identifyValidatedFields": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "delegation": {
+                  "type": "boolean"
+                },
+                "identificationNumber": {
+                  "type": "string"
+                },
+                "address": {
+                  "type": "string"
+                },
+                "approvalMode": {
+                  "type": "string"
+                },
+                "approveDocumentsAtOnce": {
+                  "type": "boolean"
+                },
+                "channelForNotifications": {
+                  "type": "string"
+                },
+                "notificationChannels": {
+                  "type": "object",
+                  "properties": {
+                    "declined": {
+                      "type": "string"
+                    },
+                    "disapproved": {
+                      "type": "string"
+                    },
+                    "expired": {
+                      "type": "string"
+                    },
+                    "authFailed": {
+                      "type": "string"
+                    },
+                    "deliveryFailed": {
+                      "type": "string"
+                    },
+                    "identificationDenied": {
+                      "type": "string"
+                    },
+                    "deleted": {
+                      "type": "string"
+                    },
+                    "cancelled": {
+                      "type": "string"
+                    },
+                    "afterSent": {
+                      "type": "string"
+                    },
+                    "envelopeNotification": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "signDocumentsAtOnce": {
+                  "type": "boolean"
+                },
+                "id": {
+                  "type": "string"
+                },
+                "createdAt": {
+                  "type": "string"
+                },
+                "updatedAt": {
+                  "type": "string"
+                },
+                "attachmentsStatus": {
+                  "type": "string"
+                },
+                "notificationCopies": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request - Invalid parameters or request body."
+          },
+          "401": {
+            "description": "Unauthorized - Missing or invalid credentials."
+          },
+          "403": {
+            "description": "Forbidden - Access denied."
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error - Something went wrong on the server."
+          }
+        },
+        "x-ms-visibility": "important"
+      }
+    },
+    "/api/envelopes/{envelopeId}/tags/{tagId}": {
+      "get": {
+        "summary": "Get Signature Tag",
+        "description": "Retrieves coordinates and details of a specific signature tag.",
+        "operationId": "getTag",
+        "parameters": [
+          {
+            "name": "envelopeId",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "x-ms-summary": "Envelope ID",
+            "description": "Unique identifier of the envelope.",
+            "x-ms-url-encoding": "single"
+          },
+          {
+            "name": "tagId",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "x-ms-summary": "Tag ID",
+            "description": "Unique identifier of the signature tag.",
+            "x-ms-url-encoding": "single"
+          },
+          {
+            "name": "x-environment",
+            "in": "header",
+            "required": false,
+            "type": "string",
+            "default": "https://api.digisign.org",
+            "x-ms-visibility": "advanced",
+            "description": "Target Environment URL",
+            "x-ms-summary": "X Environment"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Signature tag details returned",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "scale": {
+                  "type": "integer"
+                },
+                "recipient": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string"
+                    },
+                    "metadata": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "alias": {
+                      "type": "string"
+                    },
+                    "email": {
+                      "type": "string"
+                    },
+                    "sentAt": {
+                      "type": "string"
+                    },
+                    "deliveredAt": {
+                      "type": "string"
+                    },
+                    "nonDeliveredAt": {
+                      "type": "string"
+                    },
+                    "nonDeliveryReason": {
+                      "type": "string"
+                    },
+                    "authFailedAt": {
+                      "type": "string"
+                    },
+                    "signedAt": {
+                      "type": "string"
+                    },
+                    "downloadedAt": {
+                      "type": "string"
+                    },
+                    "declinedAt": {
+                      "type": "string"
+                    },
+                    "declineReason": {
+                      "type": "string"
+                    },
+                    "disapprovedAt": {
+                      "type": "string"
+                    },
+                    "cancelledAt": {
+                      "type": "string"
+                    },
+                    "withdrawnAt": {
+                      "type": "string"
+                    },
+                    "fromTemplate": {
+                      "type": "boolean"
+                    },
+                    "contactPrefilled": {
+                      "type": "boolean"
+                    },
+                    "authFailedReason": {
+                      "type": "string"
+                    },
+                    "delegatedFrom": {
+                      "type": "string"
+                    },
+                    "scenarioVersion": {
+                      "type": "string"
+                    },
+                    "approval": {
+                      "type": "string"
+                    },
+                    "signedDocumentsDeliveredAt": {
+                      "type": "string"
+                    },
+                    "signedDocumentsNonDeliveredAt": {
+                      "type": "string"
+                    },
+                    "signedDocumentsNonDeliveredReason": {
+                      "type": "string"
+                    },
+                    "withdrawal": {
+                      "type": "string"
+                    },
+                    "mobile": {
+                      "type": "string"
+                    },
+                    "company": {
+                      "type": "string"
+                    },
+                    "function": {
+                      "type": "string"
+                    },
+                    "contractingParty": {
+                      "type": "string"
+                    },
+                    "birthdate": {
+                      "type": "string"
+                    },
+                    "birthnumber": {
+                      "type": "string"
+                    },
+                    "role": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "type": "string"
+                    },
+                    "signatureType": {
+                      "type": "string"
+                    },
+                    "authenticationOnOpen": {
+                      "type": "string"
+                    },
+                    "authenticationOnSignature": {
+                      "type": "string"
+                    },
+                    "authenticationOnDownload": {
+                      "type": "string"
+                    },
+                    "emailBody": {
+                      "type": "string"
+                    },
+                    "emailBodyCompleted": {
+                      "type": "string"
+                    },
+                    "language": {
+                      "type": "string"
+                    },
+                    "channelForSigner": {
+                      "type": "string"
+                    },
+                    "channelForDownload": {
+                      "type": "string"
+                    },
+                    "signingOrder": {
+                      "type": "integer"
+                    },
+                    "bankIdScopes": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "intermediaryName": {
+                      "type": "string"
+                    },
+                    "intermediaryEmail": {
+                      "type": "string"
+                    },
+                    "visibleFields": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "validatedFields": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "identifyValidatedFields": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "delegation": {
+                      "type": "boolean"
+                    },
+                    "identificationNumber": {
+                      "type": "string"
+                    },
+                    "address": {
+                      "type": "string"
+                    },
+                    "autoplacementTagPlaceholder": {
+                      "type": "string"
+                    },
+                    "autoplacementTagPositioning": {
+                      "type": "string"
+                    },
+                    "autoplacementTagSize": {
+                      "type": "string"
+                    },
+                    "scenario": {
+                      "type": "string"
+                    },
+                    "identifyScenario": {
+                      "type": "string"
+                    },
+                    "approvalMode": {
+                      "type": "string"
+                    },
+                    "approveDocumentsAtOnce": {
+                      "type": "boolean"
+                    },
+                    "channelForNotifications": {
+                      "type": "string"
+                    },
+                    "notificationChannels": {
+                      "type": "object",
+                      "properties": {
+                        "declined": {
+                          "type": "string"
+                        },
+                        "disapproved": {
+                          "type": "string"
+                        },
+                        "expired": {
+                          "type": "string"
+                        },
+                        "authFailed": {
+                          "type": "string"
+                        },
+                        "deliveryFailed": {
+                          "type": "string"
+                        },
+                        "identificationDenied": {
+                          "type": "string"
+                        },
+                        "deleted": {
+                          "type": "string"
+                        },
+                        "cancelled": {
+                          "type": "string"
+                        },
+                        "afterSent": {
+                          "type": "string"
+                        },
+                        "envelopeNotification": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "signDocumentsAtOnce": {
+                      "type": "boolean"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "string"
+                    },
+                    "updatedAt": {
+                      "type": "string"
+                    },
+                    "attachmentsStatus": {
+                      "type": "string"
+                    },
+                    "identification": {
+                      "type": "string"
+                    },
+                    "notificationCopies": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    },
+                    "scenarioVersionInfo": {
+                      "type": "string"
+                    },
+                    "identifyScenarioInfo": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "id": {
+                  "type": "string"
+                },
+                "createdAt": {
+                  "type": "string"
+                },
+                "updatedAt": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string"
+                },
+                "resolved": {
+                  "type": "boolean"
+                },
+                "document": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "metadata": {
+                      "type": "string"
+                    },
+                    "file": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "originalName": {
+                          "type": "string"
+                        },
+                        "mimeType": {
+                          "type": "string"
+                        },
+                        "size": {
+                          "type": "integer"
+                        },
+                        "sha1Checksum": {
+                          "type": "string"
+                        },
+                        "metadata": {
+                          "type": "object",
+                          "properties": {
+                            "pdf.pages.1.height": {
+                              "type": "integer"
+                            },
+                            "pdf.pages.1.width": {
+                              "type": "integer"
+                            },
+                            "pdf.pages.2.height": {
+                              "type": "integer"
+                            },
+                            "pdf.pages.2.width": {
+                              "type": "integer"
+                            },
+                            "pdf.pages.count": {
+                              "type": "integer"
+                            },
+                            "pdf.security": {
+                              "type": "boolean"
+                            }
+                          }
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "createdAt": {
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "type": "string"
+                        },
+                        "category": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "position": {
+                      "type": "integer"
+                    },
+                    "signable": {
+                      "type": "boolean"
+                    },
+                    "fromTemplate": {
+                      "type": "boolean"
+                    },
+                    "labelPositioning": {
+                      "type": "string"
+                    },
+                    "labelPositionX": {
+                      "type": "integer"
+                    },
+                    "labelPositionY": {
+                      "type": "integer"
+                    },
+                    "signatureValidity": {
+                      "type": "string"
+                    },
+                    "invalidatedAt": {
+                      "type": "string"
+                    },
+                    "invalidate": {
+                      "type": "boolean"
+                    },
+                    "hasSignatures": {
+                      "type": "boolean"
+                    },
+                    "timestampEnabled": {
+                      "type": "boolean"
+                    },
+                    "timestampsRenewalPeriod": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "string"
+                    },
+                    "updatedAt": {
+                      "type": "string"
+                    },
+                    "assignments": {
+                      "type": "object"
+                    }
+                  }
+                },
+                "placeholder": {
+                  "type": "string"
+                },
+                "page": {
+                  "type": "integer"
+                },
+                "xPosition": {
+                  "type": "integer"
+                },
+                "yPosition": {
+                  "type": "integer"
+                },
+                "positioning": {
+                  "type": "string"
+                },
+                "required": {
+                  "type": "boolean"
+                },
+                "fromTemplate": {
+                  "type": "boolean"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request - Invalid parameters or request body."
+          },
+          "401": {
+            "description": "Unauthorized - Missing or invalid credentials."
+          },
+          "403": {
+            "description": "Forbidden - Access denied."
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error - Something went wrong on the server."
+          }
+        },
+        "x-ms-visibility": "important"
+      }
+    },
+    "/api/envelopes/{envelopeId}/download": {
+      "get": {
+        "summary": "Download Signed Envelope",
+        "description": "Downloads the completed signed documents from the envelope as a PDF or ZIP file.",
+        "operationId": "downloadEnvelope",
+        "parameters": [
+          {
+            "name": "envelopeId",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "x-ms-summary": "Envelope ID",
+            "description": "Unique identifier of the envelope.",
+            "x-ms-url-encoding": "single"
+          },
+          {
+            "name": "x-environment",
+            "in": "header",
+            "required": false,
+            "type": "string",
+            "default": "https://api.digisign.org",
+            "x-ms-visibility": "advanced",
+            "description": "Target Environment URL",
+            "x-ms-summary": "X Environment"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Signed PDF or ZIP returned",
+            "schema": {
+              "type": "string",
+              "format": "binary"
+            }
+          },
+          "400": {
+            "description": "Bad Request - Invalid parameters or request body."
+          },
+          "401": {
+            "description": "Unauthorized - Missing or invalid credentials."
+          },
+          "403": {
+            "description": "Forbidden - Access denied."
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error - Something went wrong on the server."
+          }
+        },
+        "x-ms-visibility": "important"
+      }
+    },
+    "/api/envelopes/{envelopeId}/documents/{documentId}/download": {
+      "get": {
+        "summary": "Download Document",
+        "description": "Downloads a specific document from the envelope in PDF format.",
+        "operationId": "downloadDocument",
+        "parameters": [
+          {
+            "name": "envelopeId",
+            "in": "path",
+            "required": true,
+            "x-ms-summary": "Envelope ID",
+            "description": "Unique identifier of the envelope.",
+            "type": "string",
+            "x-ms-url-encoding": "single"
+          },
+          {
+            "name": "documentId",
+            "in": "path",
+            "required": true,
+            "x-ms-summary": "Document ID",
+            "description": "Unique identifier of the document.",
+            "type": "string",
+            "x-ms-url-encoding": "single"
+          },
+          {
+            "name": "x-environment",
+            "in": "header",
+            "required": false,
+            "type": "string",
+            "default": "https://api.digisign.org",
+            "x-ms-visibility": "advanced",
+            "description": "Target Environment URL",
+            "x-ms-summary": "X Environment"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The downloaded document file stream",
+            "schema": {
+              "type": "string",
+              "format": "binary"
+            }
+          },
+          "400": {
+            "description": "Bad Request - Invalid parameters or request body."
+          },
+          "401": {
+            "description": "Unauthorized - Missing or invalid credentials."
+          },
+          "403": {
+            "description": "Forbidden - Access denied."
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error - Something went wrong on the server."
+          }
+        },
+        "x-ms-visibility": "important"
+      }
+    },
+    "/api/account": {
+      "get": {
+        "summary": "Get Account Details",
+        "description": "Retrieves authenticated account details to verify connector health.",
+        "operationId": "getAccount",
+        "responses": {
+          "200": {
+            "description": "Account details returned",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "type": "string"
+                },
+                "settings": {
+                  "type": "object",
+                  "properties": {
+                    "fullName": {
+                      "type": "string"
+                    },
+                    "shortName": {
+                      "type": "string"
+                    },
+                    "defaultSenderName": {
+                      "type": "string"
+                    },
+                    "defaultSenderEmail": {
+                      "type": "string"
+                    },
+                    "debuggingEmail": {
+                      "type": "string"
+                    },
+                    "address": {
+                      "type": "object",
+                      "properties": {
+                        "countryCode": {
+                          "type": "string"
+                        },
+                        "region": {
+                          "type": "string"
+                        },
+                        "city": {
+                          "type": "string"
+                        },
+                        "postalCode": {
+                          "type": "string"
+                        },
+                        "sortingCode": {
+                          "type": "string"
+                        },
+                        "addressLine1": {
+                          "type": "string"
+                        },
+                        "addressLine2": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "createdAt": {
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "logo": {
+                      "type": "string"
+                    },
+                    "identificationNumber": {
+                      "type": "string"
+                    },
+                    "vatNumber": {
+                      "type": "string"
+                    },
+                    "subjectProfile": {
+                      "type": "string"
+                    },
+                    "bankIdProduct": {
+                      "type": "string"
+                    },
+                    "bankIdSign": {
+                      "type": "boolean"
+                    },
+                    "defaultMobileCountryCode": {
+                      "type": "string"
+                    },
+                    "defaultLanguage": {
+                      "type": "string"
+                    },
+                    "useEnvelopeDescription": {
+                      "type": "boolean"
+                    },
+                    "signatureScenarios": {
+                      "type": "boolean"
+                    },
+                    "identify": {
+                      "type": "boolean"
+                    },
+                    "documentsMerging": {
+                      "type": "boolean"
+                    },
+                    "notificationForSenderEmail": {
+                      "type": "boolean"
+                    },
+                    "disabledTags": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    },
+                    "nonRenderableTags": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "string"
+                    },
+                    "updatedAt": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "security": {
+                  "type": "object",
+                  "properties": {
+                    "reuseRecipientAuthentication": {
+                      "type": "boolean"
+                    },
+                    "oidcPrompt": {
+                      "type": "string"
+                    },
+                    "oidcLoginHint": {
+                      "type": "boolean"
+                    },
+                    "oidcDomainHint": {
+                      "type": "boolean"
+                    },
+                    "discardedEnvelopeRetention": {
+                      "type": "integer"
+                    },
+                    "envelopeAnonymizeRetention": {
+                      "type": "string"
+                    },
+                    "envelopeAnonymizeGroups": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "localSignature": {
+                      "type": "boolean"
+                    },
+                    "delegation": {
+                      "type": "boolean"
+                    },
+                    "continuousSigning": {
+                      "type": "boolean"
+                    },
+                    "auditLogDownloadDefaultUnchecked": {
+                      "type": "boolean"
+                    },
+                    "discardedIdentificationRetention": {
+                      "type": "integer"
+                    },
+                    "signDocumentsAtOnce": {
+                      "type": "boolean"
+                    },
+                    "visibleNoneSignerChannelOption": {
+                      "type": "boolean"
+                    },
+                    "visibleAutosignRoleOption": {
+                      "type": "boolean"
+                    },
+                    "twoFactorAuthRequired": {
+                      "type": "boolean"
+                    },
+                    "sessionIdle": {
+                      "type": "integer"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "string"
+                    },
+                    "updatedAt": {
+                      "type": "string"
+                    },
+                    "hasCustomCertificate": {
+                      "type": "boolean"
+                    }
+                  }
+                },
+                "email": {
+                  "type": "string"
+                },
+                "number": {
+                  "type": "integer"
+                },
+                "billingProfile": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string"
+                    },
+                    "productPlanName": {
+                      "type": "string"
+                    },
+                    "productPlanType": {
+                      "type": "string"
+                    },
+                    "stripeCustomerId": {
+                      "type": "string"
+                    },
+                    "features": {
+                      "type": "object",
+                      "properties": {
+                        "branding": {
+                          "type": "boolean"
+                        },
+                        "brandingPlus": {
+                          "type": "boolean"
+                        },
+                        "timestamps": {
+                          "type": "boolean"
+                        },
+                        "timestampsAtsa": {
+                          "type": "boolean"
+                        },
+                        "timestampsPostSignum": {
+                          "type": "boolean"
+                        },
+                        "timestampsRenewal": {
+                          "type": "boolean"
+                        },
+                        "fileCertificates": {
+                          "type": "boolean"
+                        },
+                        "identify": {
+                          "type": "boolean"
+                        },
+                        "identifyBankId": {
+                          "type": "boolean"
+                        },
+                        "signatureScenarios": {
+                          "type": "boolean"
+                        },
+                        "smsId": {
+                          "type": "boolean"
+                        },
+                        "emailSender": {
+                          "type": "boolean"
+                        },
+                        "identifyAi": {
+                          "type": "boolean"
+                        },
+                        "batchSending": {
+                          "type": "boolean"
+                        },
+                        "automaticTagsPlacement": {
+                          "type": "boolean"
+                        },
+                        "bulkSigning": {
+                          "type": "boolean"
+                        },
+                        "api": {
+                          "type": "boolean"
+                        },
+                        "bankIdProduct": {
+                          "type": "string"
+                        },
+                        "bankIdSign": {
+                          "type": "boolean"
+                        },
+                        "bankIdQSign": {
+                          "type": "boolean"
+                        },
+                        "bankIdAuthentication": {
+                          "type": "boolean"
+                        },
+                        "certificateAkv": {
+                          "type": "boolean"
+                        },
+                        "certificateRemoteSign": {
+                          "type": "boolean"
+                        },
+                        "inPersonSigning": {
+                          "type": "boolean"
+                        },
+                        "advancedSettings": {
+                          "type": "boolean"
+                        },
+                        "optionalSignature": {
+                          "type": "boolean"
+                        },
+                        "textTag": {
+                          "type": "boolean"
+                        },
+                        "checkboxTag": {
+                          "type": "boolean"
+                        },
+                        "attachmentTag": {
+                          "type": "boolean"
+                        },
+                        "dateOfSignatureTag": {
+                          "type": "boolean"
+                        },
+                        "recipientRoleCc": {
+                          "type": "boolean"
+                        },
+                        "recipientRoleApprover": {
+                          "type": "boolean"
+                        },
+                        "smsNotifications": {
+                          "type": "boolean"
+                        },
+                        "autosign": {
+                          "type": "boolean"
+                        },
+                        "supportTier": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "limits": {
+                      "type": "object",
+                      "properties": {
+                        "users": {
+                          "type": "integer"
+                        },
+                        "userContacts": {
+                          "type": "integer"
+                        },
+                        "accountContacts": {
+                          "type": "integer"
+                        },
+                        "envelopes": {
+                          "type": "integer"
+                        },
+                        "documents": {
+                          "type": "integer"
+                        },
+                        "recipients": {
+                          "type": "integer"
+                        },
+                        "noneOrManualIdentifications": {
+                          "type": "string"
+                        },
+                        "aiIdentifications": {
+                          "type": "integer"
+                        },
+                        "tags": {
+                          "type": "integer"
+                        },
+                        "fileSize": {
+                          "type": "integer"
+                        },
+                        "accounts": {
+                          "type": "integer"
+                        },
+                        "templates": {
+                          "type": "string"
+                        },
+                        "accountGroups": {
+                          "type": "integer"
+                        },
+                        "frequency": {
+                          "type": "string"
+                        },
+                        "envelopeMonthly": {
+                          "type": "integer"
+                        },
+                        "noneOrManualMonthlyIdentifications": {
+                          "type": "string"
+                        },
+                        "aiMonthlyIdentifications": {
+                          "type": "integer"
+                        }
+                      }
+                    },
+                    "subjectProfile": {
+                      "type": "object",
+                      "properties": {
+                        "companyName": {
+                          "type": "string"
+                        },
+                        "email": {
+                          "type": "string"
+                        },
+                        "address": {
+                          "type": "object",
+                          "properties": {
+                            "countryCode": {
+                              "type": "string"
+                            },
+                            "region": {
+                              "type": "string"
+                            },
+                            "city": {
+                              "type": "string"
+                            },
+                            "postalCode": {
+                              "type": "string"
+                            },
+                            "sortingCode": {
+                              "type": "string"
+                            },
+                            "addressLine1": {
+                              "type": "string"
+                            },
+                            "addressLine2": {
+                              "type": "string"
+                            },
+                            "id": {
+                              "type": "string"
+                            },
+                            "createdAt": {
+                              "type": "string"
+                            },
+                            "updatedAt": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "identificationNumber": {
+                          "type": "string"
+                        },
+                        "vatNumber": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "createdAt": {
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "string"
+                    },
+                    "updatedAt": {
+                      "type": "string"
+                    },
+                    "billingEmail": {
+                      "type": "string"
+                    },
+                    "companyName": {
+                      "type": "string"
+                    },
+                    "identificationNumber": {
+                      "type": "string"
+                    },
+                    "vatNumber": {
+                      "type": "string"
+                    },
+                    "address": {
+                      "type": "object",
+                      "properties": {
+                        "countryCode": {
+                          "type": "string"
+                        },
+                        "region": {
+                          "type": "string"
+                        },
+                        "city": {
+                          "type": "string"
+                        },
+                        "postalCode": {
+                          "type": "string"
+                        },
+                        "sortingCode": {
+                          "type": "string"
+                        },
+                        "addressLine1": {
+                          "type": "string"
+                        },
+                        "addressLine2": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "createdAt": {
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                },
+                "id": {
+                  "type": "string"
+                },
+                "createdAt": {
+                  "type": "string"
+                },
+                "updatedAt": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request - Invalid parameters or request body."
+          },
+          "401": {
+            "description": "Unauthorized - Missing or invalid credentials."
+          },
+          "403": {
+            "description": "Forbidden - Access denied."
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error - Something went wrong on the server."
+          }
+        },
+        "parameters": [
+          {
+            "name": "x-environment",
+            "in": "header",
+            "required": false,
+            "type": "string",
+            "default": "https://api.digisign.org",
+            "x-ms-visibility": "advanced",
+            "description": "Target Environment URL",
+            "x-ms-summary": "X Environment"
+          }
+        ],
+        "x-ms-visibility": "important"
+      }
+    },
+    "/api/account/users": {
+      "get": {
+        "summary": "List Users",
+        "description": "Retrieves a list of users associated with the authenticated account.",
+        "operationId": "getUsers",
+        "responses": {
+          "200": {
+            "description": "List of users returned",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "email": {
+                        "type": "string",
+                        "example": "signer@example.com"
+                      },
+                      "firstName": {
+                        "type": "string"
+                      },
+                      "lastName": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request - Invalid parameters or request body."
+          },
+          "401": {
+            "description": "Unauthorized - Missing or invalid credentials."
+          },
+          "403": {
+            "description": "Forbidden - Access denied."
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error - Something went wrong on the server."
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "x-ms-summary": "User ID",
+            "description": "Filter users by their unique ID."
+          },
+          {
+            "name": "email",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "x-ms-summary": "Email",
+            "description": "Filter users by their email address."
+          },
+          {
+            "name": "role",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "x-ms-summary": "Role",
+            "description": "Filter users by their role (e.g. admin, member)."
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "x-ms-summary": "Status",
+            "description": "Filter users by their account status (e.g. active, invited)."
+          },
+          {
+            "name": "x-environment",
+            "in": "header",
+            "required": false,
+            "type": "string",
+            "default": "https://api.digisign.org",
+            "x-ms-visibility": "advanced",
+            "description": "Target Environment URL",
+            "x-ms-summary": "X Environment"
+          }
+        ],
+        "x-ms-visibility": "important"
+      }
+    },
+    "/api/call-api": {
+      "post": {
+        "summary": "Universal API Call",
+        "description": "Performs an authenticated HTTP request to any Digisign API endpoint. The response schema is dynamic and depends on the endpoint that is called.",
+        "operationId": "callApi",
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "type": "object",
+              "properties": {
+                "method": {
+                  "type": "string",
+                  "x-ms-summary": "Method",
+                  "enum": [
+                    "GET"
+                  ],
+                  "default": "GET",
+                  "description": "HTTP method for the request",
+                  "example": "GET"
+                },
+                "path": {
+                  "type": "string",
+                  "x-ms-summary": "Path",
+                  "description": "Relative API path starting with slash (e.g. /api/envelopes)",
+                  "example": "/api/envelopes"
+                },
+                "queryString": {
+                  "type": "string",
+                  "x-ms-summary": "Query String",
+                  "description": "Query parameters (e.g. page=1&itemsPerPage=30)",
+                  "example": "page=1"
+                },
+                "body": {
+                  "type": "object",
+                  "x-ms-summary": "Body",
+                  "description": "JSON request body payload if needed (not used for standard GET requests)",
+                  "example": {}
+                }
+              },
+              "required": [
+                "method",
+                "path"
+              ],
+              "example": {
+                "method": "GET",
+                "path": "/api/envelopes",
+                "queryString": "page=1",
+                "body": {}
+              }
+            },
+            "description": "Request Body",
+            "x-ms-body-example": {
+              "method": "GET",
+              "path": "/api/envelopes",
+              "queryString": "page=1",
+              "body": {}
+            },
+            "x-ms-summary": "Parameters"
+          },
+          {
+            "name": "x-environment",
+            "in": "header",
+            "required": false,
+            "type": "string",
+            "default": "https://api.digisign.org",
+            "x-ms-visibility": "advanced",
+            "description": "Target Environment URL",
+            "x-ms-summary": "X Environment"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "API call completed",
+            "schema": {
+              "type": "object"
+            }
+          },
+          "400": {
+            "description": "Bad Request - Invalid parameters or request body."
+          },
+          "401": {
+            "description": "Unauthorized - Missing or invalid credentials."
+          },
+          "403": {
+            "description": "Forbidden - Access denied."
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error - Something went wrong on the server."
+          }
+        },
+        "tags": [
+          "Utility"
+        ],
+        "x-ms-visibility": "advanced"
+      }
+    }
+  },
+  "x-ms-connector-metadata": [
+    {
+      "propertyName": "Website",
+      "propertyValue": "https://www.digisign.cz/"
+    },
+    {
+      "propertyName": "Privacy policy",
+      "propertyValue": "https://www.digisign.cz/gdpr.pdf"
+    },
+    {
+      "propertyName": "Categories",
+      "propertyValue": "Content and Files;Productivity"
+    }
+  ],
+  "x-developer": "Lukáš Toman (https://github.com/toman-lukas85)",
+  "x-author": "Lukáš Toman (https://github.com/toman-lukas85)"
+}
