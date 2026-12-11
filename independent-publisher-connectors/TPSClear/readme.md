@@ -1,6 +1,6 @@
 # TPSClear (Independent Publisher)
 
-TPSClear screens UK phone numbers against the Telephone Preference Service (TPS) and Corporate TPS (CTPS) registers, the UK do-not-call lists that outbound callers must respect under PECR. This connector screens numbers in bulk from a flow, keeps your own suppression and consent lists next to the register checks, fetches past screening records as audit evidence, and reads your usage. Register data is supplied through our licensed data partners.
+TPSClear screens UK phone numbers against the Telephone Preference Service (TPS) and Corporate TPS (CTPS) registers, the UK do-not-call lists that outbound callers must respect under PECR. This connector screens numbers in bulk from a flow, keeps your own suppression and consent lists next to the register checks, fetches past screening records as audit evidence, and reads your usage. Screening runs directly on our own copy of the registers, as a direct DMA licensee.
 
 ## Publisher: Steffen Hoyemsvoll
 
