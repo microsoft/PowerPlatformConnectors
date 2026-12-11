@@ -1,9 +1,9 @@
 {
   "swagger": "2.0",
   "info": {
-    "version": "1.0.0",
+    "version": "1.1.0",
     "title": "Keeper Secrets Manager",
-    "description": "Keeper Secrets Manager is a cloud-based, zero-knowledge secrets management platform for DevOps and IT teams. Securely retrieve, create, and update secrets (credentials, keys, passwords) stored in your Keeper Vault and automate secret lifecycle workflows.",
+    "description": "Keeper Secrets Manager is a cloud-based, zero-knowledge secrets management platform for DevOps and IT teams. Securely retrieve, create, and update secrets (credentials, keys, passwords) stored in your Keeper Vault and automate secret lifecycle workflows. Works with both classic shared folders and Nested Shared Folders (NSF).",
     "x-ms-api-annotation": {
       "status": "Preview"
     },
@@ -32,13 +32,10 @@
     "/secrets": {
       "get": {
         "summary": "List secrets",
-        "description": "Returns a list of all secrets (records) accessible by the configured Keeper Secrets Manager application. Each entry contains the record UID, title, type, and folder UID.",
+        "description": "Returns a list of all secrets (records) accessible by the configured Keeper Secrets Manager application, whether they are stored in classic shared folders or Nested Shared Folders (NSF). Each entry contains the record UID, title, type, folder UID, and folder type.",
         "operationId": "ListSecrets",
         "tags": [
           "Secrets"
-        ],
-        "produces": [
-          "application/json"
         ],
         "parameters": [],
         "responses": {
@@ -52,14 +49,20 @@
                 {
                   "uid": "A1b2C3d4E5f6G7h8I9j0",
                   "title": "Production Database",
+                  "display_name": "Production Database [Classic]",
                   "type": "login",
-                  "folder_uid": "Z0Bfs44Ov3OZPvZlqCEd8w"
+                  "folder_uid": "Z0Bfs44Ov3OZPvZlqCEd8w",
+                  "folder_type": "classic",
+                  "is_nsf": false
                 },
                 {
                   "uid": "K1l2M3n4O5p6Q7r8S9t0",
                   "title": "AWS API Key",
+                  "display_name": "AWS API Key [NSF]",
                   "type": "login",
-                  "folder_uid": "Z0Bfs44Ov3OZPvZlqCEd8w"
+                  "folder_uid": "N5s6F7o8L9d0E1r2U3i4",
+                  "folder_type": "nsf",
+                  "is_nsf": true
                 }
               ]
             }
@@ -67,27 +70,36 @@
           "401": {
             "description": "Unauthorized. The API key is missing or invalid."
           },
+          "403": {
+            "description": "Forbidden. Keeper denied access for this application."
+          },
+          "429": {
+            "description": "Too many requests. The middleware rate limit was exceeded; retry after the Retry-After header."
+          },
           "500": {
             "description": "Internal server error. The Keeper Secrets Manager configuration may be invalid or the vault is unreachable."
+          },
+          "502": {
+            "description": "Bad gateway. Keeper could not be reached."
+          },
+          "503": {
+            "description": "Service unavailable. Keeper is throttling requests; retry after the Retry-After header."
+          },
+          "504": {
+            "description": "Gateway timeout. Keeper did not respond in time."
           }
         },
         "x-ms-visibility": "important",
         "x-ms-api-annotation": {
-          "status": "Production"
+          "status": "Preview"
         }
       },
       "post": {
         "summary": "Create secret",
-        "description": "Creates a new login-type secret (record) in the specified Keeper Vault folder. Provide a title, login, password, URL, and optional notes.",
+        "description": "Creates a new login-type secret (record) in the specified Keeper Vault folder. The folder can be a classic shared folder, a classic shared subfolder, or a Nested Shared Folder (NSF) that the application can access. Provide a title, login, password, URL, and optional notes.",
         "operationId": "CreateSecret",
         "tags": [
           "Secrets"
-        ],
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
         ],
         "parameters": [
           {
@@ -111,39 +123,52 @@
                 "message": "Secret created successfully",
                 "title": "New Database Credential",
                 "folder_uid": "Z0Bfs44Ov3OZPvZlqCEd8w",
+                "folder_type": "classic",
                 "response": "A1b2C3d4E5f6G7h8I9j0"
               }
             }
           },
           "400": {
-            "description": "Bad request. The folder_uid is missing, empty, inaccessible, or a string field exceeds its maximum length."
+            "description": "Bad request. The folder_uid is missing, empty, not an accessible classic or NSF folder, or a string field exceeds its maximum length."
           },
           "401": {
             "description": "Unauthorized. The API key is missing or invalid."
           },
+          "403": {
+            "description": "Forbidden. The Keeper Secrets Manager application does not have edit permission on this folder or secret."
+          },
           "415": {
             "description": "Unsupported media type. The Content-Type header must be application/json."
           },
+          "429": {
+            "description": "Too many requests. The middleware rate limit was exceeded; retry after the Retry-After header."
+          },
           "500": {
             "description": "Internal server error."
+          },
+          "502": {
+            "description": "Bad gateway. Keeper could not be reached."
+          },
+          "503": {
+            "description": "Service unavailable. Keeper is throttling requests; retry after the Retry-After header."
+          },
+          "504": {
+            "description": "Gateway timeout. Keeper did not respond in time."
           }
         },
         "x-ms-visibility": "important",
         "x-ms-api-annotation": {
-          "status": "Production"
+          "status": "Preview"
         }
       }
     },
     "/secrets/{uid}": {
       "get": {
         "summary": "Get secret",
-        "description": "Retrieves the full details of a single secret by its unique record UID. All record-type fields (login, password, URL, host, keyPair, paymentCard, etc.) are returned as flat top-level keys alongside notes, custom fields, and folder information.",
+        "description": "Retrieves the full details of a single secret by its unique record UID, whether it is stored in a classic shared folder or a Nested Shared Folder (NSF). All record-type fields (login, password, URL, host, keyPair, paymentCard, etc.) are returned as flat top-level keys alongside notes, custom fields, and folder information.",
         "operationId": "GetSecret",
         "tags": [
           "Secrets"
-        ],
-        "produces": [
-          "application/json"
         ],
         "parameters": [
           {
@@ -157,7 +182,7 @@
             "x-ms-dynamic-values": {
               "operationId": "ListSecrets",
               "value-path": "uid",
-              "value-title": "title"
+              "value-title": "display_name"
             }
           }
         ],
@@ -176,7 +201,9 @@
                 "login": "db_admin",
                 "password": "••••••••",
                 "url": "https://db.example.com",
-                "folder_uid": "Z0Bfs44Ov3OZPvZlqCEd8w"
+                "folder_uid": "Z0Bfs44Ov3OZPvZlqCEd8w",
+                "folder_type": "classic",
+                "is_nsf": false
               }
             }
           },
@@ -186,30 +213,39 @@
           "401": {
             "description": "Unauthorized. The API key is missing or invalid."
           },
+          "403": {
+            "description": "Forbidden. Keeper denied access for this application."
+          },
           "404": {
             "description": "The secret with the specified UID was not found."
           },
+          "429": {
+            "description": "Too many requests. The middleware rate limit was exceeded; retry after the Retry-After header."
+          },
           "500": {
             "description": "Internal server error."
+          },
+          "502": {
+            "description": "Bad gateway. Keeper could not be reached."
+          },
+          "503": {
+            "description": "Service unavailable. Keeper is throttling requests; retry after the Retry-After header."
+          },
+          "504": {
+            "description": "Gateway timeout. Keeper did not respond in time."
           }
         },
         "x-ms-visibility": "important",
         "x-ms-api-annotation": {
-          "status": "Production"
+          "status": "Preview"
         }
       },
       "put": {
         "summary": "Update secret",
-        "description": "Updates an existing secret identified by its UID. You can modify any combination of title, login, password, URL, and notes. Only the fields you include in the request body will be updated.",
+        "description": "Updates an existing secret identified by its UID, in either a classic shared folder or a Nested Shared Folder (NSF). You can modify any combination of title, login, password, URL, and notes. Only the fields you include in the request body will be updated.",
         "operationId": "UpdateSecret",
         "tags": [
           "Secrets"
-        ],
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
         ],
         "parameters": [
           {
@@ -223,7 +259,7 @@
             "x-ms-dynamic-values": {
               "operationId": "ListSecrets",
               "value-path": "uid",
-              "value-title": "title"
+              "value-title": "display_name"
             }
           },
           {
@@ -254,32 +290,44 @@
           "401": {
             "description": "Unauthorized. The API key is missing or invalid."
           },
+          "403": {
+            "description": "Forbidden. The Keeper Secrets Manager application does not have edit permission on this folder or secret."
+          },
           "404": {
             "description": "The secret with the specified UID was not found."
           },
           "415": {
             "description": "Unsupported media type. The Content-Type header must be application/json."
           },
+          "429": {
+            "description": "Too many requests. The middleware rate limit was exceeded; retry after the Retry-After header."
+          },
           "500": {
             "description": "Internal server error."
+          },
+          "502": {
+            "description": "Bad gateway. Keeper could not be reached."
+          },
+          "503": {
+            "description": "Service unavailable. Keeper is throttling requests; retry after the Retry-After header."
+          },
+          "504": {
+            "description": "Gateway timeout. Keeper did not respond in time."
           }
         },
         "x-ms-visibility": "important",
         "x-ms-api-annotation": {
-          "status": "Production"
+          "status": "Preview"
         }
       }
     },
     "/folders": {
       "get": {
         "summary": "List folders",
-        "description": "Returns a list of all folders accessible by the configured Keeper Secrets Manager application. Each folder includes its UID, name, and parent folder UID.",
+        "description": "Returns a list of all folders accessible by the configured Keeper Secrets Manager application: classic shared folders (with subfolders) and Nested Shared Folders (NSF). Each folder includes its UID, name, parent folder UID, and folder type. NSF folders are listed when they hold at least one record and are returned without a parent folder UID.",
         "operationId": "ListFolders",
         "tags": [
           "Folders"
-        ],
-        "produces": [
-          "application/json"
         ],
         "parameters": [],
         "responses": {
@@ -293,12 +341,26 @@
                 {
                   "uid": "Z0Bfs44Ov3OZPvZlqCEd8w",
                   "name": "Production Secrets",
-                  "parent_uid": ""
+                  "display_name": "Production Secrets [Classic]",
+                  "parent_uid": "",
+                  "folder_type": "classic",
+                  "is_nsf": false
                 },
                 {
                   "uid": "X9y8W7v6U5t4S3r2Q1p0",
                   "name": "Development",
-                  "parent_uid": "Z0Bfs44Ov3OZPvZlqCEd8w"
+                  "display_name": "Development [Classic]",
+                  "parent_uid": "Z0Bfs44Ov3OZPvZlqCEd8w",
+                  "folder_type": "classic",
+                  "is_nsf": false
+                },
+                {
+                  "uid": "N5s6F7o8L9d0E1r2U3i4",
+                  "name": "Platform Team",
+                  "display_name": "Platform Team [NSF]",
+                  "parent_uid": "",
+                  "folder_type": "nsf",
+                  "is_nsf": true
                 }
               ]
             }
@@ -306,13 +368,28 @@
           "401": {
             "description": "Unauthorized. The API key is missing or invalid."
           },
+          "403": {
+            "description": "Forbidden. Keeper denied access for this application."
+          },
+          "429": {
+            "description": "Too many requests. The middleware rate limit was exceeded; retry after the Retry-After header."
+          },
           "500": {
             "description": "Internal server error."
+          },
+          "502": {
+            "description": "Bad gateway. Keeper could not be reached."
+          },
+          "503": {
+            "description": "Service unavailable. Keeper is throttling requests; retry after the Retry-After header."
+          },
+          "504": {
+            "description": "Gateway timeout. Keeper did not respond in time."
           }
         },
         "x-ms-visibility": "important",
         "x-ms-api-annotation": {
-          "status": "Production"
+          "status": "Preview"
         }
       }
     }
@@ -333,6 +410,12 @@
           "x-ms-summary": "Title",
           "x-ms-visibility": "important"
         },
+        "display_name": {
+          "type": "string",
+          "description": "The secret title followed by its folder kind in brackets, e.g. 'Prod DB [Classic]' or 'Deploy Key [NSF]'. Used for secret pickers.",
+          "x-ms-summary": "Secret Display Name",
+          "x-ms-visibility": "advanced"
+        },
         "type": {
           "type": "string",
           "description": "The record type (e.g., login, sshKeys, databaseCredentials).",
@@ -343,6 +426,22 @@
           "type": "string",
           "description": "The UID of the folder containing this secret.",
           "x-ms-summary": "Folder UID",
+          "x-ms-visibility": "advanced"
+        },
+        "folder_type": {
+          "type": "string",
+          "enum": [
+            "classic",
+            "nsf"
+          ],
+          "description": "The kind of folder: 'classic' for a shared folder or shared subfolder, 'nsf' for a Nested Shared Folder.",
+          "x-ms-summary": "Folder Type",
+          "x-ms-visibility": "advanced"
+        },
+        "is_nsf": {
+          "type": "boolean",
+          "description": "True when the folder or secret belongs to a Nested Shared Folder (NSF).",
+          "x-ms-summary": "Is Nested Shared Folder",
           "x-ms-visibility": "advanced"
         }
       }
@@ -406,11 +505,60 @@
           "x-ms-summary": "Folder UID",
           "x-ms-visibility": "advanced"
         },
+        "inner_folder_uid": {
+          "type": "string",
+          "description": "The UID of the subfolder that directly holds this secret, when it differs from the folder UID.",
+          "x-ms-summary": "Inner Folder UID",
+          "x-ms-visibility": "advanced"
+        },
+        "folder_type": {
+          "type": "string",
+          "enum": [
+            "classic",
+            "nsf"
+          ],
+          "description": "The kind of folder: 'classic' for a shared folder or shared subfolder, 'nsf' for a Nested Shared Folder.",
+          "x-ms-summary": "Folder Type",
+          "x-ms-visibility": "advanced"
+        },
+        "is_nsf": {
+          "type": "boolean",
+          "description": "True when the folder or secret belongs to a Nested Shared Folder (NSF).",
+          "x-ms-summary": "Is Nested Shared Folder",
+          "x-ms-visibility": "advanced"
+        },
         "is_editable": {
           "type": "boolean",
           "description": "Whether the current application has permission to edit this secret.",
           "x-ms-summary": "Is Editable",
           "x-ms-visibility": "advanced"
+        },
+        "custom": {
+          "type": "array",
+          "description": "Custom fields on the record.",
+          "x-ms-summary": "Custom Fields",
+          "x-ms-visibility": "advanced",
+          "items": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "description": "The custom field type.",
+                "x-ms-summary": "Type"
+              },
+              "label": {
+                "type": "string",
+                "description": "The custom field label.",
+                "x-ms-summary": "Label"
+              },
+              "value": {
+                "type": "array",
+                "description": "The custom field values.",
+                "x-ms-summary": "Value",
+                "items": {}
+              }
+            }
+          }
         }
       }
     },
@@ -423,13 +571,13 @@
       "properties": {
         "folder_uid": {
           "type": "string",
-          "description": "The UID of the target folder where the secret will be created. Must be an accessible shared folder.",
+          "description": "The UID of the target folder where the secret will be created. Can be a classic shared folder, a classic shared subfolder, or a Nested Shared Folder (NSF) accessible to the application.",
           "x-ms-summary": "Folder UID",
           "x-ms-visibility": "important",
           "x-ms-dynamic-values": {
             "operationId": "ListFolders",
             "value-path": "uid",
-            "value-title": "name"
+            "value-title": "display_name"
           }
         },
         "title": {
@@ -453,7 +601,8 @@
           "maxLength": 100,
           "description": "The password to store.",
           "x-ms-summary": "Password",
-          "x-ms-visibility": "important"
+          "x-ms-visibility": "important",
+          "format": "password"
         },
         "url": {
           "type": "string",
@@ -489,6 +638,15 @@
           "description": "The UID of the folder in which the secret was created.",
           "x-ms-summary": "Folder UID"
         },
+        "folder_type": {
+          "type": "string",
+          "enum": [
+            "classic",
+            "nsf"
+          ],
+          "description": "The kind of folder the secret was created in: 'classic' or 'nsf'.",
+          "x-ms-summary": "Folder Type"
+        },
         "response": {
           "type": "string",
           "description": "The UID of the newly created secret record.",
@@ -520,7 +678,8 @@
           "maxLength": 100,
           "description": "A new password.",
           "x-ms-summary": "Password",
-          "x-ms-visibility": "important"
+          "x-ms-visibility": "important",
+          "format": "password"
         },
         "url": {
           "type": "string",
@@ -563,10 +722,32 @@
           "x-ms-summary": "Folder Name",
           "x-ms-visibility": "important"
         },
+        "display_name": {
+          "type": "string",
+          "description": "The folder name followed by its kind in brackets, e.g. 'Finance [Classic]' or 'Platform Team [NSF]'. Used for folder pickers.",
+          "x-ms-summary": "Folder Display Name",
+          "x-ms-visibility": "advanced"
+        },
         "parent_uid": {
           "type": "string",
-          "description": "The UID of the parent folder (empty for root-level folders).",
+          "description": "The UID of the parent folder (empty for root-level classic folders and for all NSF folders).",
           "x-ms-summary": "Parent Folder UID",
+          "x-ms-visibility": "advanced"
+        },
+        "folder_type": {
+          "type": "string",
+          "enum": [
+            "classic",
+            "nsf"
+          ],
+          "description": "The kind of folder: 'classic' for a shared folder or shared subfolder, 'nsf' for a Nested Shared Folder.",
+          "x-ms-summary": "Folder Type",
+          "x-ms-visibility": "advanced"
+        },
+        "is_nsf": {
+          "type": "boolean",
+          "description": "True when the folder or secret belongs to a Nested Shared Folder (NSF).",
+          "x-ms-summary": "Is Nested Shared Folder",
           "x-ms-visibility": "advanced"
         }
       }
@@ -585,7 +766,7 @@
     },
     {
       "name": "Folders",
-      "description": "Operations to list folders accessible by the Keeper Secrets Manager application."
+      "description": "Operations to list classic shared folders and Nested Shared Folders (NSF) accessible by the Keeper Secrets Manager application."
     }
   ],
   "securityDefinitions": {
