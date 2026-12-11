@@ -30,9 +30,13 @@ public class Script : ScriptBase
         if (response.StatusCode == HttpStatusCode.OK && response.Content != null)
         {
             var reply = JObject.Parse(await response.Content.ReadAsStringAsync().ConfigureAwait(false));
-            if (reply["answer"]?["content"] is JArray parts)
+            // A reply that failed before the agent wrote anything has no
+            // answer: "answer" is JSON's null then, a JValue, which has no
+            // content to read.
+            if (reply["answer"] is JObject answer && answer["content"] is JArray parts)
             {
                 reply["text"] = string.Concat(parts
+                    .OfType<JObject>()
                     .Where(part => (string)part["type"] == "text")
                     .Select(part => (string)part["text"]));
             }
