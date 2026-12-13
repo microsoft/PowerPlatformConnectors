@@ -20,10 +20,7 @@ Returns the heights of the newest and oldest available blocks of a specific bloc
 Returns a specific transaction for a blockchain.
 
 ### List transactions
-Returns all transactions for a blockchain since the specified start height. If the start height is not available due to age the first available height is retrieved.
-
-### List address transactions
-Returns the transactions for an address for the last 30 days.
+Returns all transactions for a blockchain since the specified start height. If the start height is not available due to age the first available height is retrieved. Can be filtered to the transactions involving a specific address.
 
 ### Get owner
 Returns the owners of the specified address. A single address might have multiple owners, especially in cases where it's linked to a white label exchange or when the ownership becomes ambiguous due to obfuscation techniques.
