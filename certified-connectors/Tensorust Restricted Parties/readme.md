@@ -1,6 +1,6 @@
 # Tensorust Restricted Parties
 
-Screen businesses against US restricted-party lists (DoD 1260H, Section 889, FCC Covered List, UFLPA, BIOSECURE, OFAC SDN and Consolidated) and the companies those parties own or control. Each answer is a hit, review or clear decision with the reasons and the lists checked, so a flow can approve, hold or route a vendor, customer or counterparty for review.
+Screen businesses and people against US restricted-party lists (DoD 1260H, Section 889, FCC Covered List, UFLPA, BIOSECURE) and, with a global plan, the OFAC SDN and non-SDN, UN Security Council, EU, UK, Canada and Australia sanctions lists and the companies those parties own or control. Each answer is a hit, review or clear decision with the reasons and the lists checked, so a flow can approve, hold or route a vendor, customer or counterparty for review.
 
 ## Publisher: Tensorust LLC
 
@@ -24,6 +24,15 @@ Shows whether listed parties own or control a business under the OFAC 50 Percent
 
 ### Screen as of a past date
 Screens a business against the lists in force on a past date and returns signed evidence of what was listed then, for audits and look-backs.
+
+### KYB check: company, owners and officers
+Screens a company, its owners and its officers in one call against the OFAC SDN and non-SDN, UN Security Council, EU, UK, Canada and Australia sanctions lists and the US restricted lists, and tests known and declared ownership under the OFAC 50 Percent Rule and the EU and UK ownership-and-control rules. Needs a global plan key.
+
+### Global sanctions lists covered
+Lists the global sanctions lists screened, entries per list and when each was last refreshed.
+
+### Global sanctions list changes / Was it on a global sanctions list on a date
+Additions, removals and amendments on the global lists, and point-in-time answers with signed evidence (Global Pro).
 
 ### Watch businesses / List watched businesses / Stop watching a business
 Maintain a watchlist of the businesses you work with.

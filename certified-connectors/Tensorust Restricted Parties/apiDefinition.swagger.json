@@ -585,6 +585,323 @@
           "application/json"
         ]
       }
+    },
+    "/v1/kyb": {
+      "post": {
+        "operationId": "KybCheck",
+        "summary": "KYB check: company, owners and officers",
+        "description": "Screens a company, its owners and its officers against the OFAC SDN and non-SDN, UN Security Council, EU, UK, Canada and Australia sanctions lists and the US restricted lists, and tests known and declared ownership under the OFAC 50 Percent Rule and the EU and UK ownership-and-control rules. Returns hit, review or clear with reasons. Needs a global plan key.",
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/KybRequest"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "KYB result",
+            "schema": {
+              "$ref": "#/definitions/KybResponse"
+            }
+          },
+          "400": {
+            "description": "Invalid request; nothing was screened"
+          },
+          "401": {
+            "description": "Invalid or revoked API key"
+          },
+          "403": {
+            "description": "Key not valid for this operation (KYB and the global lists need a global plan)"
+          },
+          "429": {
+            "description": "Monthly name allowance reached; nothing was screened"
+          }
+        },
+        "tags": [
+          "Global sanctions"
+        ],
+        "consumes": [
+          "application/json"
+        ],
+        "produces": [
+          "application/json"
+        ]
+      }
+    },
+    "/v1/global/lists": {
+      "get": {
+        "operationId": "GetGlobalLists",
+        "summary": "Global sanctions lists covered",
+        "description": "The global sanctions lists screened, entries per list and when each was last refreshed.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Coverage",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "entries": {
+                  "type": "integer",
+                  "x-ms-summary": "Entries"
+                },
+                "built_at": {
+                  "type": "string",
+                  "x-ms-summary": "Built at"
+                },
+                "lists": {
+                  "type": "array",
+                  "x-ms-summary": "Lists",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "list": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "jurisdiction": {
+                        "type": "string"
+                      },
+                      "records": {
+                        "type": "integer"
+                      },
+                      "refreshed_at": {
+                        "type": "string"
+                      },
+                      "current": {
+                        "type": "boolean"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Global sanctions"
+        ],
+        "produces": [
+          "application/json"
+        ]
+      }
+    },
+    "/v1/global/changes": {
+      "get": {
+        "operationId": "GetGlobalChanges",
+        "summary": "Global sanctions list changes",
+        "description": "Additions, removals and amendments on the global sanctions lists since a time, with the entry as it stood. Global Pro.",
+        "parameters": [
+          {
+            "name": "since",
+            "in": "query",
+            "type": "string",
+            "required": false,
+            "x-ms-summary": "Since",
+            "description": "ISO date or time, e.g. 2026-12-14T00:00:00Z."
+          },
+          {
+            "name": "list",
+            "in": "query",
+            "type": "string",
+            "required": false,
+            "x-ms-summary": "List",
+            "description": "Only one list.",
+            "enum": [
+              "ofac_sdn",
+              "ofac_cons",
+              "un_sc",
+              "eu_fsf",
+              "uk_fcdo",
+              "ca_sema",
+              "au_dfat"
+            ],
+            "x-ms-visibility": "advanced"
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "type": "string",
+            "required": false,
+            "x-ms-summary": "Kinds",
+            "description": "Comma list: added, removed, changed.",
+            "x-ms-visibility": "advanced"
+          },
+          {
+            "name": "after_id",
+            "in": "query",
+            "type": "integer",
+            "required": false,
+            "x-ms-summary": "After id",
+            "description": "Cursor from the previous call (next_after_id).",
+            "x-ms-visibility": "advanced"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "type": "integer",
+            "required": false,
+            "x-ms-summary": "Limit",
+            "description": "Up to 2000.",
+            "x-ms-visibility": "advanced"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Changes",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "count": {
+                  "type": "integer",
+                  "x-ms-summary": "Count"
+                },
+                "next_after_id": {
+                  "type": "string",
+                  "x-ms-summary": "Next after id"
+                },
+                "events": {
+                  "type": "array",
+                  "x-ms-summary": "Events",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "at": {
+                        "type": "string"
+                      },
+                      "kind": {
+                        "type": "string"
+                      },
+                      "list": {
+                        "type": "string"
+                      },
+                      "record_key": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request; nothing was screened"
+          },
+          "401": {
+            "description": "Invalid or revoked API key"
+          },
+          "403": {
+            "description": "Key not valid for this operation (KYB and the global lists need a global plan)"
+          },
+          "429": {
+            "description": "Monthly name allowance reached; nothing was screened"
+          }
+        },
+        "tags": [
+          "Global sanctions"
+        ],
+        "produces": [
+          "application/json"
+        ]
+      }
+    },
+    "/v1/global/as-of": {
+      "get": {
+        "operationId": "GlobalListedOnDate",
+        "summary": "Was it on a global sanctions list on a date",
+        "description": "Point-in-time answer from the recorded global change log with a sealed, signed evidence record per matched entry. Global Pro.",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "query",
+            "type": "string",
+            "required": true,
+            "x-ms-summary": "Name",
+            "description": "Person or company name."
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "type": "string",
+            "format": "date",
+            "required": true,
+            "x-ms-summary": "Date",
+            "description": "YYYY-MM-DD."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Evidence",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "as_of": {
+                  "type": "string",
+                  "x-ms-summary": "As of"
+                },
+                "any_on_list": {
+                  "type": "boolean",
+                  "x-ms-summary": "Any on list"
+                },
+                "history_starts": {
+                  "type": "string",
+                  "x-ms-summary": "History starts"
+                },
+                "results": {
+                  "type": "array",
+                  "x-ms-summary": "Results",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "list_name": {
+                        "type": "string"
+                      },
+                      "on_list": {
+                        "type": "boolean"
+                      },
+                      "answer": {
+                        "type": "string"
+                      },
+                      "evidence_sha256": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request; nothing was screened"
+          },
+          "401": {
+            "description": "Invalid or revoked API key"
+          },
+          "403": {
+            "description": "Key not valid for this operation (KYB and the global lists need a global plan)"
+          },
+          "429": {
+            "description": "Monthly name allowance reached; nothing was screened"
+          }
+        },
+        "tags": [
+          "Global sanctions"
+        ],
+        "produces": [
+          "application/json"
+        ]
+      }
     }
   },
   "definitions": {
@@ -2148,6 +2465,196 @@
         "files",
         "checked_at"
       ]
+    },
+    "KybRequest": {
+      "type": "object",
+      "required": [
+        "company"
+      ],
+      "properties": {
+        "company": {
+          "type": "object",
+          "required": [
+            "name"
+          ],
+          "x-ms-summary": "Company",
+          "properties": {
+            "name": {
+              "type": "string",
+              "x-ms-summary": "Company name",
+              "description": "Legal name of the company."
+            },
+            "country": {
+              "type": "string",
+              "x-ms-summary": "Company country",
+              "description": "ISO 3166-1 alpha-2 registration country."
+            }
+          }
+        },
+        "owners": {
+          "type": "array",
+          "x-ms-summary": "Owners",
+          "description": "Known owners with their share (up to 50 owners and officers).",
+          "items": {
+            "type": "object",
+            "required": [
+              "name"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "x-ms-summary": "Owner name",
+                "description": "Person or company name."
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "person",
+                  "company"
+                ],
+                "x-ms-summary": "Owner type",
+                "description": "person or company."
+              },
+              "pct": {
+                "type": "number",
+                "format": "double",
+                "x-ms-summary": "Ownership percent",
+                "description": "Share held, 0 to 100."
+              },
+              "country": {
+                "type": "string",
+                "x-ms-summary": "Country",
+                "description": "ISO 3166-1 alpha-2."
+              },
+              "dob": {
+                "type": "string",
+                "x-ms-summary": "Date of birth",
+                "description": "People: YYYY or YYYY-MM-DD."
+              }
+            }
+          }
+        },
+        "officers": {
+          "type": "array",
+          "x-ms-summary": "Officers",
+          "description": "Directors and officers.",
+          "items": {
+            "type": "object",
+            "required": [
+              "name"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "x-ms-summary": "Officer name",
+                "description": "Director or officer name."
+              },
+              "role": {
+                "type": "string",
+                "x-ms-summary": "Role",
+                "description": "e.g. director, CEO."
+              },
+              "country": {
+                "type": "string",
+                "x-ms-summary": "Country",
+                "description": "ISO 3166-1 alpha-2."
+              },
+              "dob": {
+                "type": "string",
+                "x-ms-summary": "Date of birth",
+                "description": "YYYY or YYYY-MM-DD."
+              }
+            }
+          }
+        },
+        "reference": {
+          "type": "string",
+          "x-ms-summary": "Reference",
+          "description": "Your own id, echoed back."
+        }
+      }
+    },
+    "KybResponse": {
+      "type": "object",
+      "properties": {
+        "decision": {
+          "type": "string",
+          "x-ms-summary": "Decision",
+          "description": "hit, review or clear."
+        },
+        "reasons": {
+          "type": "array",
+          "x-ms-summary": "Reasons",
+          "items": {
+            "type": "string"
+          }
+        },
+        "names_screened": {
+          "type": "integer",
+          "x-ms-summary": "Names screened"
+        },
+        "declared_ownership": {
+          "type": "object",
+          "x-ms-summary": "Declared ownership tests",
+          "description": "Per rule (ofac-50, eu-50, uk-50): verdict, listed owners and their shares."
+        },
+        "company": {
+          "type": "object",
+          "x-ms-summary": "Company result"
+        },
+        "owners": {
+          "type": "array",
+          "x-ms-summary": "Owner results",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "pct": {
+                "type": "number"
+              },
+              "decision": {
+                "type": "string"
+              },
+              "why": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "officers": {
+          "type": "array",
+          "x-ms-summary": "Officer results",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "decision": {
+                "type": "string"
+              },
+              "why": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "lists_built_at": {
+          "type": "string",
+          "x-ms-summary": "Lists built at"
+        }
+      }
     }
   },
   "parameters": {},
@@ -2168,6 +2675,10 @@
     {
       "name": "Restricted parties",
       "description": "Restricted-party screening, ownership exposure, evidence and watchlist alerts."
+    },
+    {
+      "name": "Global sanctions",
+      "description": "OFAC, UN, EU, UK, Canada and Australia sanctions lists and the KYB check."
     }
   ],
   "x-ms-connector-metadata": [
