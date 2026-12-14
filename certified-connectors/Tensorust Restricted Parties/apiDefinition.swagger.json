@@ -1,0 +1,2187 @@
+{
+  "swagger": "2.0",
+  "info": {
+    "title": "Tensorust Restricted Parties",
+    "version": "1.0.0",
+    "description": "Screen businesses against US restricted-party lists (DoD 1260H, Section 889, FCC Covered List, UFLPA, BIOSECURE, OFAC SDN and Consolidated) and the companies those parties own or control. Get hit, review or clear decisions with reasons, signed point-in-time evidence and watchlist alerts.",
+    "contact": {
+      "name": "Tensorust support",
+      "url": "https://tensorust.com/restricted-parties",
+      "email": "support@tensorust.com"
+    }
+  },
+  "host": "feed.tensorust.com",
+  "basePath": "/",
+  "schemes": [
+    "https"
+  ],
+  "consumes": [],
+  "produces": [
+    "application/json"
+  ],
+  "paths": {
+    "/v1/screen": {
+      "get": {
+        "operationId": "ScreenBusiness",
+        "summary": "Screen a business",
+        "description": "Screens one business name against US restricted-party lists and the companies those parties own or control. Returns hit, review or clear with the reasons and the lists checked.",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "query",
+            "type": "string",
+            "required": true,
+            "x-ms-summary": "Business name",
+            "description": "Legal or trading name of the business."
+          },
+          {
+            "name": "country",
+            "in": "query",
+            "type": "string",
+            "required": false,
+            "x-ms-summary": "Country",
+            "description": "ISO 3166-1 alpha-2 registration country, e.g. CN."
+          },
+          {
+            "name": "as_of",
+            "in": "query",
+            "type": "string",
+            "required": false,
+            "x-ms-summary": "As of date",
+            "description": "Screen against the lists in force on this date (YYYY-MM-DD). Default today.",
+            "x-ms-visibility": "advanced",
+            "format": "date"
+          },
+          {
+            "name": "reference",
+            "in": "query",
+            "type": "string",
+            "required": false,
+            "x-ms-summary": "Reference",
+            "description": "Your own id, echoed back.",
+            "x-ms-visibility": "advanced"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Screening result",
+            "schema": {
+              "$ref": "#/definitions/ScreenResponse"
+            }
+          },
+          "400": {
+            "description": "Missing or too short a name, or too many businesses in one call"
+          },
+          "401": {
+            "description": "Invalid or revoked API key"
+          },
+          "403": {
+            "description": "Key expired or not valid for this operation"
+          }
+        },
+        "tags": [
+          "Restricted parties"
+        ],
+        "produces": [
+          "application/json"
+        ]
+      },
+      "post": {
+        "operationId": "ScreenBusinesses",
+        "summary": "Screen up to 25 businesses",
+        "description": "Screens up to 25 business names in one call against US restricted-party lists and the companies those parties own or control. Results come back in input order.",
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "description": "Businesses to screen.",
+            "x-ms-summary": "Businesses",
+            "schema": {
+              "type": "object",
+              "required": [
+                "entities"
+              ],
+              "properties": {
+                "entities": {
+                  "type": "array",
+                  "title": "Businesses",
+                  "description": "Up to 25 businesses to screen.",
+                  "x-ms-summary": "Businesses",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "name"
+                    ],
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "title": "Name",
+                        "description": "Legal or trading name of the business.",
+                        "x-ms-summary": "Name"
+                      },
+                      "country": {
+                        "type": "string",
+                        "title": "Country",
+                        "description": "ISO 3166-1 alpha-2 registration country, e.g. US.",
+                        "x-ms-summary": "Country"
+                      },
+                      "reference": {
+                        "type": "string",
+                        "title": "Reference",
+                        "description": "Your own id, echoed back.",
+                        "x-ms-summary": "Reference"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Screening results",
+            "schema": {
+              "$ref": "#/definitions/ScreenResponse"
+            }
+          },
+          "400": {
+            "description": "Missing or too short a name, or too many businesses in one call"
+          },
+          "401": {
+            "description": "Invalid or revoked API key"
+          },
+          "403": {
+            "description": "Key expired or not valid for this operation"
+          }
+        },
+        "tags": [
+          "Restricted parties"
+        ],
+        "produces": [
+          "application/json"
+        ],
+        "consumes": [
+          "application/json"
+        ]
+      }
+    },
+    "/v1/screen/batch": {
+      "post": {
+        "operationId": "ScreenBatch",
+        "summary": "Screen a vendor list",
+        "description": "Screens a whole vendor or customer list (JSON rows) and returns scored matches with reasons, ownership exposure and a hit, review and clear summary.",
+        "parameters": [
+          {
+            "name": "threshold",
+            "in": "query",
+            "type": "number",
+            "required": false,
+            "x-ms-summary": "Match threshold",
+            "description": "Minimum match score to report, between 0 and 1.",
+            "x-ms-visibility": "advanced"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "description": "Rows to screen.",
+            "x-ms-summary": "Rows",
+            "schema": {
+              "type": "object",
+              "required": [
+                "entities"
+              ],
+              "properties": {
+                "entities": {
+                  "type": "array",
+                  "title": "Rows",
+                  "description": "Businesses to screen.",
+                  "x-ms-summary": "Rows",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "name"
+                    ],
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "title": "Name",
+                        "description": "Legal or trading name of the business.",
+                        "x-ms-summary": "Name"
+                      },
+                      "country": {
+                        "type": "string",
+                        "title": "Country",
+                        "description": "ISO 3166-1 alpha-2 registration country, e.g. US.",
+                        "x-ms-summary": "Country"
+                      },
+                      "reference": {
+                        "type": "string",
+                        "title": "Reference",
+                        "description": "Your own id, echoed back.",
+                        "x-ms-summary": "Reference"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Batch screening results",
+            "schema": {
+              "$ref": "#/definitions/BatchResponse"
+            }
+          },
+          "400": {
+            "description": "Missing or too short a name, or too many businesses in one call"
+          },
+          "401": {
+            "description": "Invalid or revoked API key"
+          },
+          "403": {
+            "description": "Key expired or not valid for this operation"
+          }
+        },
+        "tags": [
+          "Restricted parties"
+        ],
+        "produces": [
+          "application/json"
+        ],
+        "consumes": [
+          "application/json"
+        ]
+      }
+    },
+    "/v1/exposure": {
+      "get": {
+        "operationId": "GetOwnershipExposure",
+        "summary": "Get ownership exposure",
+        "description": "Shows whether listed parties own or control a business under the OFAC 50 Percent Rule and the BIS Affiliates Rule, with the ownership path.",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "query",
+            "type": "string",
+            "required": true,
+            "x-ms-summary": "Business name",
+            "description": "Legal or trading name of the business."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ownership exposure",
+            "schema": {
+              "$ref": "#/definitions/ExposureResponse"
+            }
+          },
+          "400": {
+            "description": "Missing or too short a name, or too many businesses in one call"
+          },
+          "401": {
+            "description": "Invalid or revoked API key"
+          },
+          "403": {
+            "description": "Key expired or not valid for this operation"
+          }
+        },
+        "tags": [
+          "Restricted parties"
+        ],
+        "produces": [
+          "application/json"
+        ]
+      }
+    },
+    "/v1/as-of": {
+      "get": {
+        "operationId": "ScreenAsOf",
+        "summary": "Screen as of a past date",
+        "description": "Screens a business against the lists in force on a past date and returns signed evidence of what was listed then, for audits and look-backs.",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "query",
+            "type": "string",
+            "required": true,
+            "x-ms-summary": "Business name",
+            "description": "Legal or trading name of the business."
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "type": "string",
+            "required": true,
+            "x-ms-summary": "Date",
+            "description": "The past date to screen against (YYYY-MM-DD).",
+            "format": "date"
+          },
+          {
+            "name": "threshold",
+            "in": "query",
+            "type": "number",
+            "required": false,
+            "x-ms-summary": "Match threshold",
+            "description": "Minimum match score to report, between 0 and 1.",
+            "x-ms-visibility": "advanced"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Point-in-time screening evidence",
+            "schema": {
+              "$ref": "#/definitions/AsOfResponse"
+            }
+          },
+          "400": {
+            "description": "Missing or too short a name, or too many businesses in one call"
+          },
+          "401": {
+            "description": "Invalid or revoked API key"
+          },
+          "403": {
+            "description": "Key expired or not valid for this operation"
+          }
+        },
+        "tags": [
+          "Restricted parties"
+        ],
+        "produces": [
+          "application/json"
+        ]
+      }
+    },
+    "/v1/watchlist": {
+      "get": {
+        "operationId": "ListWatchlist",
+        "summary": "List watched businesses",
+        "description": "Lists the businesses on this key's watchlist.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Watchlist",
+            "schema": {
+              "$ref": "#/definitions/WatchlistResponse"
+            }
+          },
+          "400": {
+            "description": "Missing or too short a name, or too many businesses in one call"
+          },
+          "401": {
+            "description": "Invalid or revoked API key"
+          },
+          "403": {
+            "description": "Key expired or not valid for this operation"
+          }
+        },
+        "tags": [
+          "Restricted parties"
+        ],
+        "produces": [
+          "application/json"
+        ]
+      },
+      "post": {
+        "operationId": "AddToWatchlist",
+        "summary": "Watch businesses",
+        "description": "Adds businesses to this key's watchlist so new list entries that match them show up as alerts.",
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "description": "Businesses to watch.",
+            "x-ms-summary": "Businesses",
+            "schema": {
+              "type": "object",
+              "required": [
+                "entities"
+              ],
+              "properties": {
+                "entities": {
+                  "type": "array",
+                  "title": "Businesses",
+                  "description": "Businesses to watch.",
+                  "x-ms-summary": "Businesses",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "name"
+                    ],
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "title": "Name",
+                        "description": "Legal or trading name of the business.",
+                        "x-ms-summary": "Name"
+                      },
+                      "country": {
+                        "type": "string",
+                        "title": "Country",
+                        "description": "ISO 3166-1 alpha-2 registration country, e.g. US.",
+                        "x-ms-summary": "Country"
+                      },
+                      "reference": {
+                        "type": "string",
+                        "title": "Reference",
+                        "description": "Your own id, echoed back.",
+                        "x-ms-summary": "Reference"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Added businesses",
+            "schema": {
+              "$ref": "#/definitions/WatchlistAddResponse"
+            }
+          },
+          "400": {
+            "description": "Missing or too short a name, or too many businesses in one call"
+          },
+          "401": {
+            "description": "Invalid or revoked API key"
+          },
+          "403": {
+            "description": "Key expired or not valid for this operation"
+          }
+        },
+        "tags": [
+          "Restricted parties"
+        ],
+        "produces": [
+          "application/json"
+        ],
+        "consumes": [
+          "application/json"
+        ]
+      },
+      "delete": {
+        "operationId": "RemoveFromWatchlist",
+        "summary": "Stop watching a business",
+        "description": "Removes one business from this key's watchlist.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "type": "string",
+            "required": true,
+            "x-ms-summary": "Watch ID",
+            "description": "The id of the watched business, from List watched businesses."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Removed",
+            "schema": {
+              "$ref": "#/definitions/WatchlistRemoveResponse"
+            }
+          },
+          "400": {
+            "description": "Missing or too short a name, or too many businesses in one call"
+          },
+          "401": {
+            "description": "Invalid or revoked API key"
+          },
+          "403": {
+            "description": "Key expired or not valid for this operation"
+          }
+        },
+        "tags": [
+          "Restricted parties"
+        ],
+        "produces": [
+          "application/json"
+        ]
+      }
+    },
+    "/v1/alerts": {
+      "get": {
+        "operationId": "GetAlerts",
+        "summary": "Get watchlist alerts",
+        "description": "Returns new list entries that match businesses on the watchlist, after a cursor. Pass next_cursor from the last call to continue.",
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "type": "integer",
+            "required": false,
+            "x-ms-summary": "Cursor",
+            "description": "Return alerts after this cursor; 0 for all.",
+            "default": 0
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "type": "integer",
+            "required": false,
+            "x-ms-summary": "Limit",
+            "description": "Maximum alerts to return.",
+            "x-ms-visibility": "advanced"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Alerts",
+            "schema": {
+              "$ref": "#/definitions/AlertsResponse"
+            }
+          },
+          "400": {
+            "description": "Missing or too short a name, or too many businesses in one call"
+          },
+          "401": {
+            "description": "Invalid or revoked API key"
+          },
+          "403": {
+            "description": "Key expired or not valid for this operation"
+          }
+        },
+        "tags": [
+          "Restricted parties"
+        ],
+        "produces": [
+          "application/json"
+        ]
+      }
+    },
+    "/v1/status": {
+      "get": {
+        "operationId": "GetStatus",
+        "summary": "Get list status",
+        "description": "Returns when each restricted-party list was last updated and the current release.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "List status",
+            "schema": {
+              "$ref": "#/definitions/StatusResponse"
+            }
+          },
+          "400": {
+            "description": "Missing or too short a name, or too many businesses in one call"
+          },
+          "401": {
+            "description": "Invalid or revoked API key"
+          },
+          "403": {
+            "description": "Key expired or not valid for this operation"
+          }
+        },
+        "tags": [
+          "Restricted parties"
+        ],
+        "produces": [
+          "application/json"
+        ]
+      }
+    }
+  },
+  "definitions": {
+    "ScreenResponse": {
+      "type": "object",
+      "properties": {
+        "count": {
+          "type": "integer",
+          "title": "Count",
+          "description": "Count."
+        },
+        "results": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ScreenResult"
+          },
+          "title": "Results",
+          "description": "Results."
+        },
+        "access": {
+          "type": "string",
+          "description": "The plan that answered (trial, feed, feed_sla, platform, enterprise, screen, api-enterprise), x402, or preview.",
+          "title": "Access"
+        },
+        "paid": {
+          "type": "object",
+          "properties": {
+            "usd": {
+              "type": "string",
+              "title": "Usd",
+              "description": "Usd."
+            },
+            "transaction": {
+              "type": "string",
+              "title": "Transaction",
+              "description": "Transaction."
+            },
+            "network": {
+              "type": "string",
+              "title": "Network",
+              "description": "Network."
+            }
+          },
+          "description": "Present on x402-paid answers.",
+          "title": "Paid"
+        }
+      },
+      "required": [
+        "count",
+        "results",
+        "access"
+      ]
+    },
+    "ScreenResult": {
+      "type": "object",
+      "properties": {
+        "reference": {
+          "type": "string",
+          "title": "Reference",
+          "description": "Reference."
+        },
+        "query": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "title": "Name",
+              "description": "Name."
+            },
+            "country": {
+              "type": "string",
+              "title": "Country",
+              "description": "Country."
+            },
+            "as_of": {
+              "type": "string",
+              "title": "As of",
+              "description": "As of."
+            }
+          },
+          "required": [
+            "name"
+          ],
+          "title": "Query",
+          "description": "Query."
+        },
+        "decision": {
+          "$ref": "#/definitions/Decision"
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "title": "Reasons",
+          "description": "Reasons."
+        },
+        "restricted_list_hits": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "title": "Restricted list hits",
+          "description": "Restricted list hits."
+        },
+        "rule_flags": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "rule": {
+                "type": "string",
+                "title": "Rule",
+                "description": "Rule."
+              },
+              "severity": {
+                "type": "string",
+                "title": "Severity",
+                "description": "Severity."
+              },
+              "status": {
+                "type": "string",
+                "title": "Status",
+                "description": "Status."
+              },
+              "why": {
+                "type": "string",
+                "title": "Why",
+                "description": "Why."
+              },
+              "citation": {
+                "type": "string",
+                "title": "Citation",
+                "description": "Citation."
+              }
+            }
+          },
+          "title": "Rule flags",
+          "description": "Rule flags."
+        },
+        "sanctions_hits": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "title": "Sanctions hits",
+          "description": "Sanctions hits."
+        },
+        "affiliate_hits": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "title": "Affiliate hits",
+          "description": "Affiliate hits."
+        },
+        "entity": {
+          "type": "object",
+          "title": "Entity",
+          "description": "Entity."
+        },
+        "other_entity_matches": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "title": "Other entity matches",
+          "description": "Other entity matches."
+        },
+        "lists_checked": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "title": "Id",
+                "description": "Id."
+              },
+              "name": {
+                "type": "string",
+                "title": "Name",
+                "description": "Name."
+              },
+              "entities": {
+                "type": "integer",
+                "title": "Entities",
+                "description": "Entities."
+              },
+              "fetched_at": {
+                "type": "string",
+                "title": "Fetched at",
+                "description": "Fetched at."
+              }
+            }
+          },
+          "title": "Lists checked",
+          "description": "Lists checked."
+        },
+        "access": {
+          "type": "string",
+          "description": "full (key or payment) or preview",
+          "title": "Access"
+        },
+        "note": {
+          "type": "string",
+          "title": "Note",
+          "description": "Note."
+        },
+        "disclaimer": {
+          "type": "string",
+          "title": "Disclaimer",
+          "description": "Disclaimer."
+        },
+        "premium_rows": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "description": "Premium rows (identifiers, US entities under listed parties); a string notice in preview.",
+          "title": "Premium rows"
+        },
+        "premium_release": {
+          "type": "string",
+          "title": "Premium release",
+          "description": "Premium release."
+        },
+        "matching": {
+          "$ref": "#/definitions/MatchResult",
+          "description": "Scored matching with ownership exposure; a string notice in preview."
+        },
+        "lists_pulled": {
+          "type": "string",
+          "description": "When the screened lists were last refreshed.",
+          "title": "Lists pulled"
+        }
+      },
+      "required": [
+        "decision",
+        "reasons",
+        "premium_rows"
+      ]
+    },
+    "Decision": {
+      "type": "string",
+      "enum": [
+        "hit",
+        "review",
+        "clear"
+      ]
+    },
+    "MatchResult": {
+      "type": "object",
+      "properties": {
+        "reference": {
+          "type": "string",
+          "title": "Reference",
+          "description": "Reference."
+        },
+        "query": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "title": "Name",
+              "description": "Name."
+            },
+            "country": {
+              "type": "string",
+              "title": "Country",
+              "description": "Country."
+            }
+          },
+          "required": [
+            "name"
+          ],
+          "title": "Query",
+          "description": "Query."
+        },
+        "decision": {
+          "$ref": "#/definitions/Decision"
+        },
+        "why": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "title": "Why",
+          "description": "Why."
+        },
+        "hits": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/MatchHit"
+          },
+          "title": "Hits",
+          "description": "Hits."
+        }
+      },
+      "required": [
+        "query",
+        "decision",
+        "why",
+        "hits"
+      ],
+      "description": "Scored alias and transliteration matching with ownership exposure."
+    },
+    "MatchHit": {
+      "type": "object",
+      "properties": {
+        "entity_id": {
+          "type": "string",
+          "title": "Entity id",
+          "description": "Entity id."
+        },
+        "name": {
+          "type": "string",
+          "title": "Name",
+          "description": "Name."
+        },
+        "score": {
+          "type": "number",
+          "title": "Score",
+          "description": "Score."
+        },
+        "band": {
+          "type": "string",
+          "description": "strong or possible",
+          "title": "Band"
+        },
+        "matched_name": {
+          "type": "string",
+          "title": "Matched name",
+          "description": "Matched name."
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "title": "Reasons",
+          "description": "Reasons."
+        },
+        "listed": {
+          "type": "boolean",
+          "title": "Listed",
+          "description": "Listed."
+        },
+        "lists": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "title": "Lists",
+          "description": "Lists."
+        },
+        "list_names": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "title": "List names",
+          "description": "List names."
+        },
+        "listed_on": {
+          "type": "string",
+          "title": "Listed on",
+          "description": "Listed on."
+        },
+        "relation": {
+          "type": "string",
+          "title": "Relation",
+          "description": "Relation."
+        },
+        "lei": {
+          "type": "string",
+          "title": "Lei",
+          "description": "Lei."
+        },
+        "country": {
+          "type": "string",
+          "title": "Country",
+          "description": "Country."
+        },
+        "source_url": {
+          "type": "string",
+          "title": "Source url",
+          "description": "Source url."
+        },
+        "record_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "title": "Record ids",
+          "description": "Record ids."
+        },
+        "ownership": {
+          "$ref": "#/definitions/Ownership"
+        }
+      },
+      "required": [
+        "entity_id",
+        "name",
+        "score",
+        "band",
+        "listed",
+        "lists",
+        "ownership"
+      ]
+    },
+    "Ownership": {
+      "type": "object",
+      "properties": {
+        "ofac-50": {
+          "$ref": "#/definitions/OwnershipRuleResult"
+        },
+        "bis-affiliates": {
+          "$ref": "#/definitions/OwnershipRuleResult"
+        },
+        "any-list-50": {
+          "$ref": "#/definitions/OwnershipRuleResult"
+        }
+      },
+      "additionalProperties": {
+        "$ref": "#/definitions/OwnershipRuleResult"
+      },
+      "description": "OFAC 50 Percent Rule, BIS Affiliates Rule and the any-list 50% screening signal, by rule id. Only rules that apply are present."
+    },
+    "OwnershipRuleResult": {
+      "type": "object",
+      "properties": {
+        "verdict": {
+          "$ref": "#/definitions/OwnershipVerdict"
+        },
+        "aggregate_pct": {
+          "type": "number",
+          "title": "Aggregate pct",
+          "description": "Aggregate pct."
+        },
+        "explanation": {
+          "type": "string",
+          "title": "Explanation",
+          "description": "Explanation."
+        },
+        "path_text": {
+          "type": "string",
+          "title": "Path text",
+          "description": "Path text."
+        },
+        "path": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OwnershipStep"
+          },
+          "title": "Path",
+          "description": "Path."
+        },
+        "contributors": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "owner": {
+                "type": "string",
+                "title": "Owner",
+                "description": "Owner."
+              },
+              "owner_name": {
+                "type": "string",
+                "title": "Owner name",
+                "description": "Owner name."
+              },
+              "pct": {
+                "type": "number",
+                "title": "Pct",
+                "description": "Pct."
+              },
+              "owner_verdict": {
+                "$ref": "#/definitions/OwnershipVerdict"
+              }
+            }
+          },
+          "title": "Contributors",
+          "description": "Contributors."
+        },
+        "rule": {
+          "type": "string",
+          "title": "Rule",
+          "description": "Rule."
+        }
+      },
+      "required": [
+        "verdict",
+        "aggregate_pct"
+      ]
+    },
+    "OwnershipVerdict": {
+      "type": "string",
+      "enum": [
+        "listed",
+        "covered",
+        "possibly",
+        "control_only",
+        "under_50",
+        "none"
+      ]
+    },
+    "OwnershipStep": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "type": "string",
+          "title": "From",
+          "description": "From."
+        },
+        "from_name": {
+          "type": "string",
+          "title": "From name",
+          "description": "From name."
+        },
+        "to": {
+          "type": "string",
+          "title": "To",
+          "description": "To."
+        },
+        "to_name": {
+          "type": "string",
+          "title": "To name",
+          "description": "To name."
+        },
+        "pct": {
+          "type": "number",
+          "title": "Pct",
+          "description": "Pct."
+        },
+        "control": {
+          "type": "boolean",
+          "title": "Control",
+          "description": "Control."
+        },
+        "source": {
+          "type": "string",
+          "title": "Source",
+          "description": "Source."
+        },
+        "basis": {
+          "type": "string",
+          "title": "Basis",
+          "description": "Basis."
+        },
+        "as_of": {
+          "type": "string",
+          "title": "As of",
+          "description": "As of."
+        },
+        "url": {
+          "type": "string",
+          "title": "Url",
+          "description": "Url."
+        }
+      }
+    },
+    "BatchResponse": {
+      "type": "object",
+      "properties": {
+        "summary": {
+          "type": "object",
+          "properties": {
+            "rows": {
+              "type": "integer",
+              "title": "Rows",
+              "description": "Rows."
+            },
+            "hit": {
+              "type": "integer",
+              "title": "Hit",
+              "description": "Hit."
+            },
+            "review": {
+              "type": "integer",
+              "title": "Review",
+              "description": "Review."
+            },
+            "clear": {
+              "type": "integer",
+              "title": "Clear",
+              "description": "Clear."
+            }
+          },
+          "required": [
+            "rows",
+            "hit",
+            "review",
+            "clear"
+          ],
+          "title": "Summary",
+          "description": "Summary."
+        },
+        "threshold": {
+          "type": "number",
+          "title": "Threshold",
+          "description": "Threshold."
+        },
+        "release": {
+          "type": "string",
+          "title": "Release",
+          "description": "Release."
+        },
+        "access": {
+          "type": "string",
+          "title": "Access",
+          "description": "Access."
+        },
+        "results": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/MatchResult"
+          },
+          "title": "Results",
+          "description": "Results."
+        }
+      },
+      "required": [
+        "summary",
+        "threshold",
+        "release",
+        "access",
+        "results"
+      ]
+    },
+    "ExposureResponse": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "title": "Name",
+              "description": "Name."
+            },
+            "entity_id": {
+              "type": "string",
+              "title": "Entity id",
+              "description": "Entity id."
+            }
+          },
+          "title": "Query",
+          "description": "Query."
+        },
+        "release": {
+          "type": "string",
+          "title": "Release",
+          "description": "Release."
+        },
+        "graph": {
+          "type": "object",
+          "properties": {
+            "nodes": {
+              "type": "integer",
+              "title": "Nodes",
+              "description": "Nodes."
+            },
+            "edges": {
+              "type": "integer",
+              "title": "Edges",
+              "description": "Edges."
+            },
+            "covered": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "integer"
+              },
+              "title": "Covered",
+              "description": "Covered."
+            }
+          },
+          "title": "Graph",
+          "description": "Graph."
+        },
+        "rule_status": {
+          "$ref": "#/definitions/RuleStatus"
+        },
+        "entities": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ExposureEntity"
+          },
+          "title": "Entities",
+          "description": "Entities."
+        },
+        "note": {
+          "type": "string",
+          "title": "Note",
+          "description": "Note."
+        }
+      },
+      "required": [
+        "query",
+        "release",
+        "entities"
+      ]
+    },
+    "RuleStatus": {
+      "type": "object",
+      "description": "Current status of the OFAC 50 Percent Rule and the BIS Affiliates Rule, with Federal Register citations."
+    },
+    "ExposureEntity": {
+      "type": "object",
+      "properties": {
+        "entity_id": {
+          "type": "string",
+          "title": "Entity id",
+          "description": "Entity id."
+        },
+        "name": {
+          "type": "string",
+          "title": "Name",
+          "description": "Name."
+        },
+        "aliases": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "title": "Aliases",
+          "description": "Aliases."
+        },
+        "lists": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "title": "Lists",
+          "description": "Lists."
+        },
+        "listed": {
+          "type": "boolean",
+          "title": "Listed",
+          "description": "Listed."
+        },
+        "relation": {
+          "type": "string",
+          "title": "Relation",
+          "description": "Relation."
+        },
+        "lei": {
+          "type": "string",
+          "title": "Lei",
+          "description": "Lei."
+        },
+        "country": {
+          "type": "string",
+          "title": "Country",
+          "description": "Country."
+        },
+        "ownership": {
+          "$ref": "#/definitions/Ownership"
+        },
+        "direct_owners": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "owner": {
+                "type": "string",
+                "title": "Owner",
+                "description": "Owner."
+              },
+              "owner_name": {
+                "type": "string",
+                "title": "Owner name",
+                "description": "Owner name."
+              },
+              "pct": {
+                "type": "number",
+                "title": "Pct",
+                "description": "Pct."
+              },
+              "control": {
+                "type": "boolean",
+                "title": "Control",
+                "description": "Control."
+              },
+              "source": {
+                "type": "string",
+                "title": "Source",
+                "description": "Source."
+              },
+              "basis": {
+                "type": "string",
+                "title": "Basis",
+                "description": "Basis."
+              },
+              "as_of": {
+                "type": "string",
+                "title": "As of",
+                "description": "As of."
+              },
+              "url": {
+                "type": "string",
+                "title": "Url",
+                "description": "Url."
+              }
+            }
+          },
+          "title": "Direct owners",
+          "description": "Direct owners."
+        },
+        "reach": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "title": "Id",
+                "description": "Id."
+              },
+              "name": {
+                "type": "string",
+                "title": "Name",
+                "description": "Name."
+              },
+              "verdict": {
+                "$ref": "#/definitions/OwnershipVerdict"
+              },
+              "aggregate_pct": {
+                "type": "number",
+                "title": "Aggregate pct",
+                "description": "Aggregate pct."
+              },
+              "path_text": {
+                "type": "string",
+                "title": "Path text",
+                "description": "Path text."
+              }
+            }
+          },
+          "title": "Reach",
+          "description": "Reach."
+        }
+      },
+      "required": [
+        "entity_id",
+        "name",
+        "lists",
+        "listed",
+        "ownership",
+        "direct_owners",
+        "reach"
+      ]
+    },
+    "AsOfResponse": {
+      "type": "object",
+      "properties": {
+        "as_of": {
+          "type": "string",
+          "title": "As of",
+          "description": "As of."
+        },
+        "history_starts": {
+          "type": "string",
+          "title": "History starts",
+          "description": "History starts."
+        },
+        "any_on_list": {
+          "type": "boolean",
+          "title": "Any on list",
+          "description": "Any on list."
+        },
+        "snapshot_in_force": {
+          "$ref": "#/definitions/SnapshotInForce"
+        },
+        "results": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/EvidenceRecord"
+          },
+          "title": "Results",
+          "description": "Results."
+        },
+        "records_tracked": {
+          "type": "integer",
+          "title": "Records tracked",
+          "description": "Records tracked."
+        },
+        "events": {
+          "type": "integer",
+          "title": "Events",
+          "description": "Events."
+        },
+        "access": {
+          "type": "string",
+          "title": "Access",
+          "description": "Access."
+        }
+      },
+      "required": [
+        "as_of",
+        "history_starts",
+        "any_on_list",
+        "results"
+      ]
+    },
+    "SnapshotInForce": {
+      "type": "object",
+      "properties": {
+        "release": {
+          "type": "string",
+          "title": "Release",
+          "description": "Release."
+        },
+        "published_at": {
+          "type": "string",
+          "title": "Published at",
+          "description": "Published at."
+        },
+        "manifest_sha256": {
+          "type": "string",
+          "title": "Manifest sha256",
+          "description": "Manifest sha256."
+        }
+      }
+    },
+    "EvidenceRecord": {
+      "type": "object",
+      "properties": {
+        "question": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "title": "Name",
+              "description": "Name."
+            },
+            "record_id": {
+              "type": "string",
+              "title": "Record id",
+              "description": "Record id."
+            },
+            "as_of": {
+              "type": "string",
+              "title": "As of",
+              "description": "As of."
+            }
+          },
+          "title": "Question",
+          "description": "Question."
+        },
+        "record_key": {
+          "type": "string",
+          "title": "Record key",
+          "description": "Record key."
+        },
+        "record_id": {
+          "type": "string",
+          "title": "Record id",
+          "description": "Record id."
+        },
+        "list": {
+          "type": "string",
+          "title": "List",
+          "description": "List."
+        },
+        "data_source": {
+          "type": "string",
+          "title": "Data source",
+          "description": "Data source."
+        },
+        "derived": {
+          "type": "boolean",
+          "title": "Derived",
+          "description": "Derived."
+        },
+        "match": {
+          "type": "object",
+          "properties": {
+            "score": {
+              "type": "number",
+              "title": "Score",
+              "description": "Score."
+            },
+            "matched_name": {
+              "type": "string",
+              "title": "Matched name",
+              "description": "Matched name."
+            },
+            "reasons": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "title": "Reasons",
+              "description": "Reasons."
+            }
+          },
+          "title": "Match",
+          "description": "Match."
+        },
+        "on_list": {
+          "type": "boolean",
+          "description": "null when the date is before recorded history",
+          "title": "On list"
+        },
+        "answer": {
+          "type": "string",
+          "title": "Answer",
+          "description": "Answer."
+        },
+        "entry_as_of": {
+          "type": "object",
+          "title": "Entry as of",
+          "description": "Entry as of."
+        },
+        "government_listed_on": {
+          "type": "string",
+          "title": "Government listed on",
+          "description": "Government listed on."
+        },
+        "observed": {
+          "type": "object",
+          "properties": {
+            "added_at": {
+              "type": "string",
+              "title": "Added at",
+              "description": "Added at."
+            },
+            "added_in": {
+              "type": "string",
+              "title": "Added in",
+              "description": "Added in."
+            },
+            "removed_at": {
+              "type": "string",
+              "title": "Removed at",
+              "description": "Removed at."
+            },
+            "removed_in": {
+              "type": "string",
+              "title": "Removed in",
+              "description": "Removed in."
+            },
+            "present_since_first_release": {
+              "type": "boolean",
+              "title": "Present since first release",
+              "description": "Present since first release."
+            }
+          },
+          "title": "Observed",
+          "description": "Observed."
+        },
+        "intervals": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "added_at": {
+                "type": "string",
+                "title": "Added at",
+                "description": "Added at."
+              },
+              "removed_at": {
+                "type": "string",
+                "title": "Removed at",
+                "description": "Removed at."
+              }
+            }
+          },
+          "title": "Intervals",
+          "description": "Intervals."
+        },
+        "snapshot": {
+          "type": "object",
+          "properties": {
+            "release": {
+              "type": "string",
+              "title": "Release",
+              "description": "Release."
+            },
+            "published_at": {
+              "type": "string",
+              "title": "Published at",
+              "description": "Published at."
+            },
+            "manifest_sha256": {
+              "type": "string",
+              "title": "Manifest sha256",
+              "description": "Manifest sha256."
+            },
+            "file": {
+              "type": "string",
+              "title": "File",
+              "description": "File."
+            },
+            "file_sha256": {
+              "type": "string",
+              "title": "File sha256",
+              "description": "File sha256."
+            },
+            "file_records": {
+              "type": "integer",
+              "title": "File records",
+              "description": "File records."
+            }
+          },
+          "title": "Snapshot",
+          "description": "Snapshot."
+        },
+        "issuer": {
+          "type": "string",
+          "title": "Issuer",
+          "description": "Issuer."
+        },
+        "evidence_sha256": {
+          "type": "string",
+          "description": "SHA-256 of the canonical JSON of this record without evidence_sha256 and signature.",
+          "title": "Evidence sha256"
+        },
+        "signature": {
+          "$ref": "#/definitions/Signature"
+        }
+      },
+      "required": [
+        "question",
+        "record_key",
+        "on_list",
+        "answer",
+        "evidence_sha256",
+        "signature"
+      ],
+      "description": "Sealed point-in-time evidence record. Verify with the key from GET /v1/evidence-key: Ed25519 over the canonical JSON (keys sorted, no spaces) without evidence_sha256 and signature."
+    },
+    "Signature": {
+      "type": "object",
+      "properties": {
+        "algorithm": {
+          "type": "string",
+          "title": "Algorithm",
+          "description": "Algorithm."
+        },
+        "key_id": {
+          "type": "string",
+          "title": "Key id",
+          "description": "Key id."
+        },
+        "value": {
+          "type": "string",
+          "description": "base64 signature",
+          "title": "Value"
+        },
+        "signed": {
+          "type": "string",
+          "title": "Signed",
+          "description": "Signed."
+        }
+      },
+      "required": [
+        "algorithm",
+        "key_id",
+        "value"
+      ]
+    },
+    "WatchlistResponse": {
+      "type": "object",
+      "properties": {
+        "count": {
+          "type": "integer",
+          "title": "Count",
+          "description": "Count."
+        },
+        "entities": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/WatchEntity"
+          },
+          "title": "Entities",
+          "description": "Entities."
+        }
+      },
+      "required": [
+        "count",
+        "entities"
+      ]
+    },
+    "WatchEntity": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "title": "Id",
+          "description": "Id."
+        },
+        "key_id": {
+          "type": "integer",
+          "title": "Key id",
+          "description": "Key id."
+        },
+        "name": {
+          "type": "string",
+          "title": "Name",
+          "description": "Name."
+        },
+        "reference": {
+          "type": "string",
+          "title": "Reference",
+          "description": "Reference."
+        },
+        "country": {
+          "type": "string",
+          "title": "Country",
+          "description": "Country."
+        },
+        "created": {
+          "type": "string",
+          "title": "Created",
+          "description": "Created."
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ]
+    },
+    "WatchlistAddResponse": {
+      "type": "object",
+      "properties": {
+        "added": {
+          "type": "integer",
+          "title": "Added",
+          "description": "Added."
+        },
+        "duplicates": {
+          "type": "integer",
+          "title": "Duplicates",
+          "description": "Duplicates."
+        },
+        "total": {
+          "type": "integer",
+          "title": "Total",
+          "description": "Total."
+        },
+        "baseline": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "title": "Name",
+                "description": "Name."
+              },
+              "reference": {
+                "type": "string",
+                "title": "Reference",
+                "description": "Reference."
+              },
+              "decision": {
+                "$ref": "#/definitions/Decision"
+              },
+              "why": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "title": "Why",
+                "description": "Why."
+              }
+            },
+            "required": [
+              "name",
+              "decision"
+            ]
+          },
+          "title": "Baseline",
+          "description": "Baseline."
+        },
+        "release": {
+          "type": "string",
+          "title": "Release",
+          "description": "Release."
+        },
+        "next": {
+          "type": "string",
+          "title": "Next",
+          "description": "Next."
+        }
+      },
+      "required": [
+        "added",
+        "duplicates",
+        "total",
+        "baseline"
+      ]
+    },
+    "WatchlistRemoveResponse": {
+      "type": "object",
+      "properties": {
+        "removed": {
+          "type": "integer",
+          "title": "Removed",
+          "description": "Removed."
+        }
+      },
+      "required": [
+        "removed"
+      ]
+    },
+    "AlertsResponse": {
+      "type": "object",
+      "properties": {
+        "cursor": {
+          "type": "integer",
+          "title": "Cursor",
+          "description": "Cursor."
+        },
+        "next_cursor": {
+          "type": "integer",
+          "title": "Next cursor",
+          "description": "Next cursor."
+        },
+        "head": {
+          "type": "integer",
+          "title": "Head",
+          "description": "Head."
+        },
+        "alerts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Alert"
+          },
+          "title": "Alerts",
+          "description": "Alerts."
+        },
+        "scanned": {
+          "type": "integer",
+          "title": "Scanned",
+          "description": "Scanned."
+        },
+        "watching": {
+          "type": "integer",
+          "title": "Watching",
+          "description": "Watching."
+        },
+        "note": {
+          "type": "string",
+          "title": "Note",
+          "description": "Note."
+        }
+      },
+      "required": [
+        "cursor",
+        "next_cursor",
+        "alerts",
+        "watching"
+      ]
+    },
+    "Alert": {
+      "type": "object",
+      "properties": {
+        "alert_id": {
+          "type": "string",
+          "title": "Alert id",
+          "description": "Alert id."
+        },
+        "event_id": {
+          "type": "string",
+          "title": "Event id",
+          "description": "Event id."
+        },
+        "why": {
+          "type": "string",
+          "title": "Why",
+          "description": "Why."
+        },
+        "score": {
+          "type": "number",
+          "title": "Score",
+          "description": "Score."
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "title": "Reasons",
+          "description": "Reasons."
+        },
+        "watch": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "title": "Id",
+              "description": "Id."
+            },
+            "name": {
+              "type": "string",
+              "title": "Name",
+              "description": "Name."
+            },
+            "reference": {
+              "type": "string",
+              "title": "Reference",
+              "description": "Reference."
+            }
+          },
+          "title": "Watch",
+          "description": "Watch."
+        },
+        "event": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "title": "Kind",
+              "description": "Kind."
+            },
+            "at": {
+              "type": "string",
+              "title": "At",
+              "description": "At."
+            },
+            "list": {
+              "type": "string",
+              "title": "List",
+              "description": "List."
+            },
+            "name": {
+              "type": "string",
+              "title": "Name",
+              "description": "Name."
+            },
+            "record_id": {
+              "type": "string",
+              "title": "Record id",
+              "description": "Record id."
+            },
+            "release": {
+              "type": "string",
+              "title": "Release",
+              "description": "Release."
+            },
+            "detail": {
+              "type": "object",
+              "title": "Detail",
+              "description": "Detail."
+            }
+          },
+          "title": "Event",
+          "description": "Event."
+        }
+      },
+      "required": [
+        "alert_id",
+        "event_id",
+        "why",
+        "watch",
+        "event"
+      ]
+    },
+    "StatusResponse": {
+      "type": "object",
+      "properties": {
+        "ok": {
+          "type": "boolean",
+          "title": "Ok",
+          "description": "Ok."
+        },
+        "feed": {
+          "type": "string",
+          "title": "Feed",
+          "description": "Feed."
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "title": "Files",
+          "description": "Files."
+        },
+        "pricing": {
+          "type": "string",
+          "title": "Pricing",
+          "description": "Pricing."
+        },
+        "checked_at": {
+          "type": "string",
+          "title": "Checked at",
+          "description": "Checked at."
+        },
+        "free_release": {
+          "type": "string",
+          "title": "Free release",
+          "description": "Free release."
+        },
+        "free_release_published_at": {
+          "type": "string",
+          "title": "Free release published at",
+          "description": "Free release published at."
+        },
+        "counts": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "Counts",
+          "description": "Counts."
+        },
+        "lists": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "records": {
+                "type": "integer",
+                "title": "Records",
+                "description": "Records."
+              },
+              "listed_records": {
+                "type": "integer",
+                "title": "Listed records",
+                "description": "Listed records."
+              },
+              "premium_rows": {
+                "type": "integer",
+                "title": "Premium rows",
+                "description": "Premium rows."
+              },
+              "data_as_of": {
+                "type": "string",
+                "title": "Data as of",
+                "description": "Data as of."
+              },
+              "fetched_at": {
+                "type": "string",
+                "title": "Fetched at",
+                "description": "Fetched at."
+              }
+            }
+          },
+          "title": "Lists",
+          "description": "Lists."
+        },
+        "errors": {
+          "type": "object",
+          "title": "Errors",
+          "description": "Errors."
+        },
+        "error": {
+          "type": "string",
+          "title": "Error",
+          "description": "Error."
+        }
+      },
+      "required": [
+        "ok",
+        "feed",
+        "files",
+        "checked_at"
+      ]
+    }
+  },
+  "parameters": {},
+  "responses": {},
+  "securityDefinitions": {
+    "API Key": {
+      "type": "apiKey",
+      "in": "header",
+      "name": "X-API-Key"
+    }
+  },
+  "security": [
+    {
+      "API Key": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "Restricted parties",
+      "description": "Restricted-party screening, ownership exposure, evidence and watchlist alerts."
+    }
+  ],
+  "x-ms-connector-metadata": [
+    {
+      "propertyName": "Website",
+      "propertyValue": "https://tensorust.com/restricted-parties"
+    },
+    {
+      "propertyName": "Privacy policy",
+      "propertyValue": "https://feed.tensorust.com/privacy"
+    },
+    {
+      "propertyName": "Categories",
+      "propertyValue": "Data;Business Intelligence"
+    }
+  ]
+}
