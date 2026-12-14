@@ -288,10 +288,7 @@ namespace SnowflakeV2CoreLogic.Providers
                 var values = dataToInsert.DynamicProperties.Values;
 
                 table.EnsureValidQualifiedSnowflakeIdentifier("Table Name");
-                foreach (var column in columns)
-                {
-                    column.EnsureValidSnowflakeIdentifier("Column Name");
-                }
+                EnsureValidColumnNames(columns);
 
                 var valuesPlaceholders = new StringBuilder();
 
@@ -347,10 +344,7 @@ namespace SnowflakeV2CoreLogic.Providers
                 }
 
                 table.EnsureValidQualifiedSnowflakeIdentifier("Table Name");
-                foreach (var column in columns)
-                {
-                    column.EnsureValidSnowflakeIdentifier("Column Name");
-                }
+                EnsureValidColumnNames(columns);
 
                 // Loop through all the columns to create the update string
                 var bindingCounter = 1;
@@ -469,6 +463,29 @@ namespace SnowflakeV2CoreLogic.Providers
             };
             var dataWithValidation = await snowflakeClient.CallAPIAsync(httpClient, queryWithSnowflakeConfigValidation, $"{endpoint} - GetInformationSchemaValidation", schemaBindings, null, requestParameters, true).ConfigureAwait(true);
             return dataWithValidation;
+        }
+
+        /// <summary>
+        /// Rejects the request with 400 Bad Request when an item property is not a valid Snowflake identifier.
+        /// </summary>
+        /// <param name="columns">The column names taken from the item properties.</param>
+        private void EnsureValidColumnNames(IEnumerable<string> columns)
+        {
+            try
+            {
+                foreach (var column in columns)
+                {
+                    column.EnsureValidSnowflakeIdentifier("Column Name");
+                }
+            }
+            catch (ArgumentException ex)
+            {
+                logger.LogError(ex, "Invalid column name in item");
+                throw new HttpResponseException(
+                    SnowflakeHttpException.CreateHttpResponseMessage(
+                        HttpStatusCode.BadRequest,
+                        ex.Message));
+            }
         }
 
         /// <summary>

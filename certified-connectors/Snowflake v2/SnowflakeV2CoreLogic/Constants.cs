@@ -15,7 +15,7 @@ namespace SnowflakeV2CoreLogic
         /// <summary>
         /// Connector version information
         /// </summary>
-        public static string ConnectorVersion = "2.3.0";
+        public static string ConnectorVersion = "2.3.1";
 
         /// <summary>
         /// Connector name for version comments
