@@ -471,20 +471,20 @@ namespace SnowflakeV2CoreLogic.Providers
         /// <param name="columns">The column names taken from the item properties.</param>
         private void EnsureValidColumnNames(IEnumerable<string> columns)
         {
-            try
+            foreach (var column in columns)
             {
-                foreach (var column in columns)
+                try
                 {
                     column.EnsureValidSnowflakeIdentifier("Column Name");
                 }
-            }
-            catch (ArgumentException ex)
-            {
-                logger.LogError(ex, "Invalid column name in item");
-                throw new HttpResponseException(
-                    SnowflakeHttpException.CreateHttpResponseMessage(
-                        HttpStatusCode.BadRequest,
-                        ex.Message));
+                catch (ArgumentException ex)
+                {
+                    logger.LogError(ex, $"Invalid column name in item: '{column}'");
+                    throw new HttpResponseException(
+                        SnowflakeHttpException.CreateHttpResponseMessage(
+                            HttpStatusCode.BadRequest,
+                            ex.Message));
+                }
             }
         }
 
