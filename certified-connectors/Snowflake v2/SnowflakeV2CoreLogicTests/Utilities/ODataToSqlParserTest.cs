@@ -180,7 +180,71 @@ namespace SnowflakeV2CoreLogic.Tests.Utilities
         {
             var filter = ParseFilter("Name eq null");
             var result = parser.ParseFilterToSql(filter);
-            Assert.AreEqual("Name = NULL", result);
+            Assert.AreEqual("Name IS NULL", result);
+        }
+
+        [TestMethod]
+        public void ParseFilterToSql_NeNull_IsNotNull()
+        {
+            var filter = ParseFilter("Name ne null");
+            var result = parser.ParseFilterToSql(filter);
+            Assert.AreEqual("Name IS NOT NULL", result);
+        }
+
+        [TestMethod]
+        public void ParseFilterToSql_NullOnLeft_IsNull()
+        {
+            var filter = ParseFilter("null eq Name");
+            var result = parser.ParseFilterToSql(filter);
+            Assert.AreEqual("Name IS NULL", result);
+        }
+
+        [TestMethod]
+        public void ParseFilterToSql_NullOnLeftNe_IsNotNull()
+        {
+            var filter = ParseFilter("null ne Name");
+            var result = parser.ParseFilterToSql(filter);
+            Assert.AreEqual("Name IS NOT NULL", result);
+        }
+
+        [TestMethod]
+        public void ParseFilterToSql_DeclaredPropertyEqNull_IsNull()
+        {
+            var filter = ParseFilter("Id eq null");
+            var result = parser.ParseFilterToSql(filter);
+            Assert.AreEqual("Id IS NULL", result);
+        }
+
+        [TestMethod]
+        public void ParseFilterToSql_DeclaredPropertyNeNull_IsNotNull()
+        {
+            var filter = ParseFilter("Id ne null");
+            var result = parser.ParseFilterToSql(filter);
+            Assert.AreEqual("Id IS NOT NULL", result);
+        }
+
+        [TestMethod]
+        public void ParseFilterToSql_NullChecksCombined()
+        {
+            var filter = ParseFilter("Name eq null and Age ne null");
+            var result = parser.ParseFilterToSql(filter);
+            Assert.AreEqual("(Name IS NULL) AND (Age IS NOT NULL)", result);
+        }
+
+        [TestMethod]
+        public void ParseFilterToSql_NotEqNull_NotIsNull()
+        {
+            var filter = ParseFilter("not (Name eq null)");
+            var result = parser.ParseFilterToSql(filter);
+            Assert.AreEqual("NOT (Name IS NULL)", result);
+        }
+
+        [TestMethod]
+        public void ParseFilterToSql_NullInOtherComparison_Unchanged()
+        {
+            var filter = ParseFilter("Age gt null");
+            var result = parser.ParseFilterToSql(filter);
+            Assert.AreEqual("Age > NULL", result);
         }
 
         [TestMethod]
