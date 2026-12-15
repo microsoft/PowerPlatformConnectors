@@ -152,6 +152,36 @@ namespace SnowflakeV2CoreLogic.Tests.Providers
             AssertOnlyPrimaryKeyLookup(client);
         }
 
+        [DataRow("NAME--x")]
+        [DataRow("NAME, ID")]
+        [DataRow("NAME)")]
+        [DataTestMethod]
+        public async Task CreateItem_InvalidColumnName_ReturnsBadRequestWithoutInserting(string column)
+        {
+            var (provider, client) = Create(Respond(SnowflakeResponses.PrimaryKeys(("ID", 1))));
+
+            var ex = await Assert.ThrowsExceptionAsync<HttpResponseException>(
+                () => provider.CreateItemAsync(Request(), Dataset, Table, NewItem(("ID", 1), (column, "bad"))));
+
+            Assert.AreEqual(HttpStatusCode.BadRequest, ex.Response.StatusCode);
+            Assert.AreEqual(0, client.Statements.Count, string.Join(Environment.NewLine, client.Statements.Select(s => s.Statement)));
+        }
+
+        [DataRow("NAME--x")]
+        [DataRow("NAME, ID")]
+        [DataRow("NAME)")]
+        [DataTestMethod]
+        public async Task PatchItem_InvalidColumnName_ReturnsBadRequestWithoutUpdating(string column)
+        {
+            var (provider, client) = Create(Respond(SnowflakeResponses.PrimaryKeys(("ID", 1))));
+
+            var ex = await Assert.ThrowsExceptionAsync<HttpResponseException>(
+                () => provider.PatchItemAsync(Request(), Dataset, Table, "1", NewItem((column, "bad"))));
+
+            Assert.AreEqual(HttpStatusCode.BadRequest, ex.Response.StatusCode);
+            AssertOnlyPrimaryKeyLookup(client);
+        }
+
         [TestMethod]
         public async Task GetItem_CompositePrimaryKeyMatchingSeveralRows_Throws()
         {
