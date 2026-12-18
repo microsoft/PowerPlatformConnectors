@@ -55,6 +55,14 @@ The connector supports the following operations:
 * `Read milestone field values`: Reads the values of multiple milestone fields for the selected milestone.
 * `Update milestone field value`: Updates the value of a single milestone field for the selected milestone.
 * `Update milestone field values`: Updates the values of multiple milestone fields for the selected milestone.
+* `List issues`: Retrieve a list of all issues for the selected entity.
+* `Read issue`: Reads the properties of the selected issue.
+* `Create issue`: Creates a new issue for an entity.
+* `Update issue`: Updates the properties of the selected issue.
+* `List risks`: Retrieve a list of all risks for the selected entity.
+* `Read risk`: Reads the properties of the selected risk.
+* `Create risk`: Creates a new risk for an entity.
+* `Update risk`: Updates the properties of the selected risk.
 
 
 ## Supported Triggers:
@@ -81,6 +89,20 @@ The connector supports the following triggers:
 * `On Actuals Period Status Changed`: Executed when the status of an actuals period has been changed. Status values: Any = 0, Opened = 1, Locked = 2, Archived = 3, Waiting For Approval = 4, Open For Edit = 5, Processing = 6, Not Open = 7. (Not supported in NH360 Portfolio Insights 7.)
 * `On Lifecycle Approval Request Created`: Executed when a new lifecycle approval request is created for an approver.
 * `On Lifecycle Approval Request Changed`: Executed when a lifecycle approval request status changes.
+* `On Issue Created`: Executed when a new issue is created for an entity.
+* `On Issue Updated`: Executed when an issue is updated.
+* `On Issue Deleted`: Executed when an issue is deleted.
+* `On Risk Created`: Executed when a new risk is created for an entity.
+* `On Risk Updated`: Executed when a risk is updated.
+* `On Risk Deleted`: Executed when a risk is deleted.
+* `On Custom Log Item Created`: Executed when a new custom log item is created for an entity.
+* `On Custom Log Item Updated`: Executed when a custom log item is updated.
+* `On Custom Log Item Deleted`: Executed when a custom log item is deleted.
+
+## Authentication
+The connector offers two connection types, selected when you create a connection:
+* `Microsoft Entra ID` (recommended): Sign in with your Microsoft Entra ID account. Use this for all new connections.
+* `OAuth 2.0 (legacy)`: The previous connection type. It is kept during the cutover period so existing flows keep working.
 
 ## Get access to NH360 Portfolio Insights
 Contact us to start using NH360 Portfolio Insights: [Contact Us](https://www.northhighland.com/contact-us)
