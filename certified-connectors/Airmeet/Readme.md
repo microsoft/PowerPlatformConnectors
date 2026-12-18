@@ -25,7 +25,7 @@ Secret Key = X-Airmeet-Secret-Key
 
 ## Supported Operations
 
-The connector supports the following operations:
+The connector supports the following operations on it:
 
 - `Get Airmeets`: Get airmeet list from your community.
 - `Create an Airmeet`: Create an Airmeet in your community.
