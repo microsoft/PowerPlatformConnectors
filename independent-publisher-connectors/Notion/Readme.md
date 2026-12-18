@@ -10,7 +10,7 @@ You need to have a Notion [Personal/Enterprise account](https://www.notion.so/si
 ## Supported Operations
 ### [Notion Operations](https://developers.notion.com/)
 #### List all users
-Returns a paginated list of Users for the workspace. 
+Returns a paginated list of Users for the workspace. Requires an internal connection token with user information capabilities. Personal access tokens cannot list users and return HTTP 403 (`restricted_resource`).
 
 #### Retrieve a block
 Retrieves a Block object using the ID specified.
@@ -86,6 +86,8 @@ Visit [Start building with the Notion API ](https://developers.notion.com/) page
 Visit [change log](https://developers.notion.com/changelog) for API Updates
 
 ## Known Issues and Limitations
+The **List all users** operation requires an internal connection token with user information capabilities. A personal access token cannot list users: Notion returns HTTP 403 with error code `restricted_resource` ("Personal access tokens cannot list users."). Use an internal connection token instead of a personal access token for this operation.
+
 To ensure a consistent developer experience for all API users, the Notion API is rate limited and basic size limits apply to request parameters.
 
 ### Rate Limit
