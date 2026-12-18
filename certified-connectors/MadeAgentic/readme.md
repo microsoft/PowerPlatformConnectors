@@ -1,4 +1,4 @@
-# MadeAgentic
+# MadeAgentic AI Receptionist
 
 Connect MadeAgentic AI website and phone receptionists directly to Microsoft Power Automate, Dynamics 365, SharePoint Lists, Excel Online, Microsoft Planner, Outlook, and Microsoft Teams without writing custom webhooks.
 
