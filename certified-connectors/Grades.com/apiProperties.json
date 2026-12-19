@@ -1,0 +1,70 @@
+{
+  "properties": {
+    "connectionParameters": {
+      "api_key": {
+        "type": "securestring",
+        "uiDefinition": {
+          "displayName": "API Key",
+          "description": "Your Grades.com API key (it starts with gk_live_).",
+          "tooltip": "Create a key at my.grades.com > Reviews MCP > API keys with the scopes reviews:read, reviews:write, companies:read. Paste only the key: the connector sends it as a Bearer token.",
+          "constraints": {
+            "tabIndex": 2,
+            "clearText": false,
+            "required": "true"
+          }
+        }
+      }
+    },
+    "iconBrandColor": "#6b42fe",
+    "capabilities": [
+      "actions",
+      "triggers"
+    ],
+    "policyTemplateInstances": [
+      {
+        "templateId": "setheader",
+        "title": "Send the API key as a Bearer token",
+        "parameters": {
+          "x-ms-apimTemplateParameter.name": "Authorization",
+          "x-ms-apimTemplateParameter.value": "Bearer @connectionParameters('api_key')",
+          "x-ms-apimTemplateParameter.existsAction": "override",
+          "x-ms-apimTemplate-policySection": "Request"
+        }
+      },
+      {
+        "templateId": "routerequesttoendpoint",
+        "title": "Route trigger subscriptions to POST /webhooks",
+        "parameters": {
+          "x-ms-apimTemplateParameter.newPath": "/webhooks",
+          "x-ms-apimTemplateParameter.httpMethod": "@Request.OriginalHTTPMethod",
+          "x-ms-apimTemplate-operationName": [
+            "OnNewReview",
+            "OnReviewRemoved",
+            "OnReviewReplied",
+            "OnAgentActionPending",
+            "OnAgentActionPosted",
+            "OnRadarMention",
+            "OnAiPerceptionChanged",
+            "OnReviewRequestClicked",
+            "OnReviewRequestVisited",
+            "OnReviewRequestReviewed",
+            "OnReviewRequestUnsubscribed"
+          ]
+        }
+      },
+      {
+        "templateId": "routerequesttoendpoint",
+        "title": "Route List all businesses to GET /companies",
+        "parameters": {
+          "x-ms-apimTemplateParameter.newPath": "/companies",
+          "x-ms-apimTemplateParameter.httpMethod": "@Request.OriginalHTTPMethod",
+          "x-ms-apimTemplate-operationName": [
+            "GetAllBusinesses"
+          ]
+        }
+      }
+    ],
+    "publisher": "Melen, LLC",
+    "stackOwner": "Melen, LLC"
+  }
+}
