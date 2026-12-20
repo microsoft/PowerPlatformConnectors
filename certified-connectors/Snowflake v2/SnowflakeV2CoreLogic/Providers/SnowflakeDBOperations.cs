@@ -443,6 +443,13 @@ namespace SnowflakeV2CoreLogic.Providers
             return data;
         }
 
+        internal Task<SnowflakeTableData> TestConnectionProbeAsync(SnowflakeConnectionParameters connectionParameters, string endpoint)
+        {
+            // Validate authentication independently of optional database/warehouse/role/schema context.
+            var probeParameters = new SnowflakeConnectionParameters { Server = connectionParameters.Server };
+            return this.snowflakeClient.CallAPIAsync(this.httpClient, "SELECT CURRENT_VERSION()", endpoint, null, probeParameters, null, false);
+        }
+
         internal async Task<SnowflakeTableData> GetInformationSchemaAsync(SnowflakeConnectionParameters connectionParameters, string endpoint)
         {
             string role = connectionParameters.Role;

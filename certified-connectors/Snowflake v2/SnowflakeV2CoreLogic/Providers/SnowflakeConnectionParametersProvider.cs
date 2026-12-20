@@ -24,6 +24,7 @@ namespace SnowflakeV2CoreLogic.Providers
         {
             ["oauthSP"] = AuthenticationType.AAD,
             ["oauthSPUserDelegated"] = AuthenticationType.AADUserDelegated,
+            ["oauthFirstPartyDelegated"] = AuthenticationType.AADFirstPartyDelegated,
         };
 
         private readonly IConnectionParametersProvider connectionParametersProvider;

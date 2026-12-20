@@ -17,5 +17,10 @@ namespace SnowflakeV2CoreLogic.Models
         /// User Delegated
         /// </summary>
         AADUserDelegated,
+
+        /// <summary>
+        /// Delegated user authentication using the Microsoft first-party app.
+        /// </summary>
+        AADFirstPartyDelegated,
     }
 }
