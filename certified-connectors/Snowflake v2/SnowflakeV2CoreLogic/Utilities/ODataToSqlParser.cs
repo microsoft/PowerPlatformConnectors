@@ -137,6 +137,19 @@ namespace SnowflakeV2CoreLogic.Utilities
                 : value.ToString("D");
         }
 
+        /// <summary>
+        /// The OData parser wraps a null literal compared with a typed property in a ConvertNode.
+        /// </summary>
+        private static bool IsNullConstant(SingleValueNode node)
+        {
+            while (node is ConvertNode convertNode)
+            {
+                node = convertNode.Source;
+            }
+
+            return node is ConstantNode constantNode && constantNode.Value == null;
+        }
+
         private static bool IsDateOnlyLiteral(string literalText)
         {
             return !string.IsNullOrEmpty(literalText) && literalText.IndexOf("T", StringComparison.OrdinalIgnoreCase) < 0;
@@ -153,6 +166,28 @@ namespace SnowflakeV2CoreLogic.Utilities
 
         private string ParseBinaryOperator(BinaryOperatorNode binaryOperatorNode)
         {
+            // In SQL, "= NULL" and "<> NULL" are never true, so OData's "eq null" and "ne null"
+            // must become IS NULL and IS NOT NULL.
+            if (binaryOperatorNode.OperatorKind == BinaryOperatorKind.Equal
+                || binaryOperatorNode.OperatorKind == BinaryOperatorKind.NotEqual)
+            {
+                SingleValueNode operand = null;
+                if (IsNullConstant(binaryOperatorNode.Right))
+                {
+                    operand = binaryOperatorNode.Left;
+                }
+                else if (IsNullConstant(binaryOperatorNode.Left))
+                {
+                    operand = binaryOperatorNode.Right;
+                }
+
+                if (operand != null)
+                {
+                    var nullCheck = binaryOperatorNode.OperatorKind == BinaryOperatorKind.Equal ? "IS NULL" : "IS NOT NULL";
+                    return $"{ParseExpression(operand)} {nullCheck}";
+                }
+            }
+
             var left = ParseExpression(binaryOperatorNode.Left);
             var right = ParseExpression(binaryOperatorNode.Right);
 
