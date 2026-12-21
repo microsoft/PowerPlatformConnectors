@@ -82,8 +82,8 @@
                 },
                 "parentId": {
                   "type": "string",
-                  "description": "The parent task.",
-                  "x-ms-summary": "Parent task"
+                  "description": "The comment this one replies to. Leave empty for a top-level comment.",
+                  "x-ms-summary": "Parent comment"
                 }
               },
               "required": [
@@ -130,17 +130,40 @@
             "name": "status",
             "in": "query",
             "required": false,
-            "type": "string",
+            "type": "array",
             "x-ms-summary": "Status",
-            "description": "One of OPEN, INVESTIGATING, BLOCKED, RESOLVED, CLOSED, DEFERRED, WONT_FIX, or several separated by commas; an unknown value matches nothing."
+            "description": "One or more of OPEN, INVESTIGATING, BLOCKED, RESOLVED, CLOSED, DEFERRED, WONT_FIX, sent as one value separated by commas; an unknown value matches nothing.",
+            "items": {
+              "type": "string",
+              "enum": [
+                "OPEN",
+                "INVESTIGATING",
+                "BLOCKED",
+                "RESOLVED",
+                "CLOSED",
+                "DEFERRED",
+                "WONT_FIX"
+              ]
+            },
+            "collectionFormat": "csv"
           },
           {
             "name": "severity",
             "in": "query",
             "required": false,
-            "type": "string",
+            "type": "array",
             "x-ms-summary": "Severity",
-            "description": "One of LOW, MEDIUM, HIGH, CRITICAL, or several separated by commas."
+            "description": "One or more of LOW, MEDIUM, HIGH, CRITICAL, sent as one value separated by commas.",
+            "items": {
+              "type": "string",
+              "enum": [
+                "LOW",
+                "MEDIUM",
+                "HIGH",
+                "CRITICAL"
+              ]
+            },
+            "collectionFormat": "csv"
           },
           {
             "name": "search",
@@ -479,7 +502,7 @@
       "get": {
         "operationId": "GetProject",
         "summary": "Get a project",
-        "description": "Reads one project by its id, with its tasks and members.",
+        "description": "Reads one project by its id, with its owner and members. Its tasks come from List the tasks in a project.",
         "x-ms-visibility": "advanced",
         "parameters": [
           {
@@ -499,9 +522,9 @@
         ],
         "responses": {
           "200": {
-            "description": "Project with embedded tasks and member list.",
+            "description": "Project with its owner and member list.",
             "schema": {
-              "$ref": "#/definitions/Project"
+              "$ref": "#/definitions/ProjectDetail"
             }
           },
           "default": {
@@ -1068,9 +1091,19 @@
             "name": "status",
             "in": "query",
             "required": false,
-            "type": "string",
+            "type": "array",
             "x-ms-summary": "Status",
-            "description": "DRAFT, SUBMITTED, APPROVED or REJECTED; repeat it for more than one."
+            "description": "One or more of DRAFT, SUBMITTED, APPROVED, REJECTED, sent as one value separated by commas; an unknown value matches nothing.",
+            "items": {
+              "type": "string",
+              "enum": [
+                "DRAFT",
+                "SUBMITTED",
+                "APPROVED",
+                "REJECTED"
+              ]
+            },
+            "collectionFormat": "csv"
           }
         ],
         "responses": {
@@ -1332,7 +1365,13 @@
         ],
         "responses": {
           "201": {
-            "description": "Subscribed. The Location header names the webhook to delete on unsubscribe."
+            "description": "Subscribed. The Location header names the webhook to delete on unsubscribe.",
+            "headers": {
+              "Location": {
+                "type": "string",
+                "description": "The webhook's own URL, for example https://api.onplana.com/api/webhooks/{id}. The connector sends DELETE to it when the flow is turned off or deleted."
+              }
+            }
           },
           "default": {
             "description": "Error. 402 below the Business plan, 403 for a role or token without webhook rights."
@@ -1425,9 +1464,9 @@
         },
         "parentId": {
           "type": "string",
-          "description": "Parent comment id for threaded replies.",
+          "description": "The comment this one replies to. Leave empty for a top-level comment.",
           "x-nullable": true,
-          "x-ms-summary": "Parent task"
+          "x-ms-summary": "Parent comment"
         },
         "threadKind": {
           "type": "string",
@@ -1694,16 +1733,16 @@
         },
         "startDate": {
           "type": "string",
-          "format": "date-time",
+          "format": "date",
+          "description": "Calendar day (YYYY-MM-DD).",
           "x-nullable": true,
-          "description": "The start date.",
           "x-ms-summary": "Start date"
         },
         "endDate": {
           "type": "string",
-          "format": "date-time",
+          "format": "date",
+          "description": "Calendar day (YYYY-MM-DD).",
           "x-nullable": true,
-          "description": "The end date.",
           "x-ms-summary": "End date"
         },
         "statusDate": {
@@ -1740,6 +1779,217 @@
         "status",
         "progress",
         "organizationId"
+      ]
+    },
+    "ProjectDetail": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The id.",
+          "x-ms-summary": "Id"
+        },
+        "name": {
+          "type": "string",
+          "description": "The name.",
+          "x-ms-summary": "Name"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "PLANNING",
+            "ACTIVE",
+            "ON_HOLD",
+            "COMPLETED",
+            "CANCELLED"
+          ],
+          "description": "The status.",
+          "x-ms-summary": "Status"
+        },
+        "progress": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "The progress.",
+          "x-ms-summary": "Progress"
+        },
+        "budget": {
+          "type": "number",
+          "x-nullable": true,
+          "description": "The budget.",
+          "x-ms-summary": "Budget"
+        },
+        "startDate": {
+          "type": "string",
+          "format": "date",
+          "description": "Calendar day (YYYY-MM-DD).",
+          "x-nullable": true,
+          "x-ms-summary": "Start date"
+        },
+        "endDate": {
+          "type": "string",
+          "format": "date",
+          "description": "Calendar day (YYYY-MM-DD).",
+          "x-nullable": true,
+          "x-ms-summary": "End date"
+        },
+        "statusDate": {
+          "type": "string",
+          "format": "date",
+          "description": "The \"as of\" date for progress reporting; null means today.",
+          "x-nullable": true,
+          "x-ms-summary": "Status date"
+        },
+        "autoSchedule": {
+          "type": "boolean",
+          "description": "Automatic scheduling. False: editing a date or adding a link moves no other task; only Recalculate writes the dates the scheduler works out. Set with PUT /scheduling/projects/{id}/auto-schedule.",
+          "x-ms-summary": "Auto schedule"
+        },
+        "parentDatesFromSubtasks": {
+          "type": "boolean",
+          "description": "The default for a task with subtasks: true takes its start and due dates from them, unless the task's own isManual says otherwise. Read only while the server switch parent_date_rollup_enabled is on. Set with PUT /scheduling/projects/{id}/parent-dates.",
+          "x-ms-summary": "Parent dates from subtasks"
+        },
+        "retainedLogic": {
+          "type": "boolean",
+          "description": "How a started task meets its links. false (the default, progress override): it holds at its actual start and its links stop moving it. true (retained logic, MS Project split in-progress tasks): its remaining work waits on its incoming links, so a late predecessor pushes it. Read only while the server switch retained_logic_enabled is on. Set with PUT /projects/{id}.",
+          "x-ms-summary": "Retained logic"
+        },
+        "organizationId": {
+          "type": "string",
+          "description": "The organization id.",
+          "x-ms-summary": "Organization id"
+        },
+        "owner": {
+          "type": "object",
+          "description": "The project owner.",
+          "properties": {
+            "id": {
+              "type": "string",
+              "description": "The id.",
+              "x-ms-summary": "Id"
+            },
+            "name": {
+              "type": "string",
+              "x-nullable": true,
+              "description": "The name.",
+              "x-ms-summary": "Name"
+            },
+            "email": {
+              "type": "string",
+              "description": "The email.",
+              "x-ms-summary": "Email"
+            },
+            "avatar": {
+              "type": "string",
+              "x-nullable": true,
+              "description": "The avatar.",
+              "x-ms-summary": "Avatar"
+            },
+            "isAgentPersona": {
+              "type": "boolean",
+              "description": "An AI agent member of the organization.",
+              "x-ms-summary": "Is agent persona"
+            }
+          },
+          "x-nullable": true,
+          "x-ms-summary": "Owner"
+        },
+        "members": {
+          "type": "array",
+          "description": "The project members. Tasks are not included: read them with GET /projects/{id}/tasks.",
+          "items": {
+            "$ref": "#/definitions/ProjectMember"
+          },
+          "x-ms-summary": "Members"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "status",
+        "progress",
+        "organizationId",
+        "members"
+      ]
+    },
+    "ProjectMember": {
+      "type": "object",
+      "description": "One member of a project.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The id.",
+          "x-ms-summary": "Id"
+        },
+        "projectId": {
+          "type": "string",
+          "description": "The project.",
+          "x-ms-summary": "Project"
+        },
+        "userId": {
+          "type": "string",
+          "description": "The user.",
+          "x-ms-summary": "User"
+        },
+        "role": {
+          "type": "string",
+          "description": "The project role: OWNER, MANAGER, MEMBER, CONTRIBUTOR, VIEWER or a custom role key.",
+          "x-ms-summary": "Role"
+        },
+        "allocationPct": {
+          "type": "number",
+          "description": "Share of the person's time on this project, in percent.",
+          "x-nullable": true,
+          "x-ms-summary": "Allocation pct"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "The created at.",
+          "x-ms-summary": "Created at"
+        },
+        "user": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "description": "The id.",
+              "x-ms-summary": "Id"
+            },
+            "name": {
+              "type": "string",
+              "x-nullable": true,
+              "description": "The name.",
+              "x-ms-summary": "Name"
+            },
+            "email": {
+              "type": "string",
+              "description": "The email.",
+              "x-ms-summary": "Email"
+            },
+            "avatar": {
+              "type": "string",
+              "x-nullable": true,
+              "description": "The avatar.",
+              "x-ms-summary": "Avatar"
+            },
+            "isAgentPersona": {
+              "type": "boolean",
+              "description": "An AI agent member of the organization.",
+              "x-ms-summary": "Is agent persona"
+            }
+          },
+          "description": "The user.",
+          "x-ms-summary": "User"
+        }
+      },
+      "required": [
+        "id",
+        "projectId",
+        "userId",
+        "role",
+        "user"
       ]
     },
     "ProjectTemplate": {
@@ -1843,12 +2093,31 @@
           "description": "The assignee.",
           "x-ms-summary": "Assignee"
         },
+        "description": {
+          "type": "string",
+          "x-nullable": true,
+          "description": "The description.",
+          "x-ms-summary": "Description"
+        },
+        "startDate": {
+          "type": "string",
+          "format": "date",
+          "description": "Calendar day (YYYY-MM-DD).",
+          "x-nullable": true,
+          "x-ms-summary": "Start date"
+        },
         "dueDate": {
           "type": "string",
-          "format": "date-time",
+          "format": "date",
+          "description": "Calendar day (YYYY-MM-DD).",
           "x-nullable": true,
-          "description": "The due date.",
           "x-ms-summary": "Due date"
+        },
+        "parentId": {
+          "type": "string",
+          "description": "Parent task id for a subtask; null for a top-level task.",
+          "x-nullable": true,
+          "x-ms-summary": "Parent task"
         },
         "estimatedHours": {
           "type": "number",
