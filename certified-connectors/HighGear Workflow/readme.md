@@ -14,7 +14,8 @@ Our total commitment to supporting our customers and making them highly successf
 
 ## Prerequisites
 
-To use this connector, you will need the HighGear application, version 9.1.0 or above.
+To use this connector, you will need the HighGear application, version 10.4.0 or above. 
+Flows that use the operations described under **Deprecated Operations** continue to work with version 9.1.0 or above.
 
 You will also need the following:
 - **The base URL of your HighGear system:**
@@ -65,7 +66,7 @@ Use this action to get the field values for a contact in your HighGear system.
 
 | **Name** | **Key** | **Required** | **Type** | **Description** |
 | - | - | - | - | - |
-| Contact Id | contactId | True | integer | The ID of the task to be retrieved |
+| Contact Id | contactId | True | integer | The ID of the contact to be retrieved |
 | Contact Class | contact_class | True | string | Select the contact classification (individual, organizational unit, permission group, asset, or queue) of the contact to be retrieved |
 | Contact Type | contact_type | True | integer | Select the contact type with the data fields to be retrieved |
 
@@ -95,6 +96,7 @@ Use this action to get a file attached to a task in your HighGear system.
 Use this action to search for contacts in your HighGear system. 
 The search is based on the field criteria of a specified contact type. 
 This action returns the ID, name, and email address of the contacts that match the search criteria. 
+At least one search criterion is required.
 
 | **Name** | **Key** | **Required** | **Type** | **Description** |
 | - | - | - | - | - |
@@ -105,6 +107,7 @@ This action returns the ID, name, and email address of the contacts that match t
 Use this action to search for tasks in your HighGear system. 
 The search is based on the field criteria of a specified task form. 
 This action returns the ID, and brief description of the tasks that match the search criteria. 
+At least one search criterion is required.
 
 | **Name** | **Key** | **Required** | **Type** | **Description** |
 | - | - | - | - | - |
@@ -116,7 +119,7 @@ This action returns the ID of the contact that was modified.
 
 | **Name** | **Key** | **Required** | **Type** | **Description** |
 | - | - | - | - | - |
-| Contact Id | contactId | True | integer | The ID of the task to be updated |
+| Contact Id | contactId | True | integer | The ID of the contact to be updated |
 | Contact Class | contact_class | True | string | Select the contact classification (individual, organizational unit, permission group, asset, or queue) of the contact to be updated |
 | Contact Type | contact_type | True | integer | Select the contact type with the data fields to be updated |
 
@@ -126,19 +129,29 @@ This action returns the ID of the task and a boolean stating the task was modifi
 
 | **Name** | **Key** | **Required** | **Type** | **Description** |
 | - | - | - | - | - |
-| Task Id | taskId | True | integer | The ID of the task to be retrieved |
-| Task Form | job_type | True | integer | Select the task form with the data fields to be retrieved |
+| Task Id | taskId | True | integer | The ID of the task to be updated |
+| Task Form | job_type | True | integer | Select the task form with the data fields to be updated |
 
 ### Trigger
 
 ### When a task enters a web request node
 Triggers a new flow when a task enters a Make Web Request node within a workflow defined in your HighGear System.
+The trigger outputs include the Task Id and the task fields selected in the node's **Task Fields to Send**. This trigger requires HighGear version 10.4.0 or above.
 
 | **Name** | **Key** | **Required** | **Type** | **Description** |
 | - | - | - | - | - |
 | Workflow | workflow_id | True | integer | Select the workflow that contains the Make Web Request node that will trigger the flow. |
 | Node | node_id | True | integer | Select the Make Web Request node that will trigger the flow |
 | Name | label | True | string | The name of the subscription created for the Make Web Request node. This name will be displayed in the list of Active Subscriptions for the node. |
+
+## Deprecated Operations
+
+Operations marked "(deprecated)" continue to work in existing flows, but they can't be added to new flows. Each one is replaced by the operation with the same name without "(deprecated)". To update a flow, replace each deprecated operation with its replacement, then reselect any outputs that later steps use.
+
+When you replace a deprecated operation, note these differences:
+- **When a task enters a web request node:** the replacement trigger also outputs the task fields selected in the node's **Task Fields to Send**. The deprecated trigger outputs only the Task Id and Logged In User Id.
+- **Get task:** the replacement returns a task's alert level as `low`, `medium`, or `high`. The deprecated operation returns `0`, `1`, or `2`. Update any conditions that compare the alert level to a number. The replacement trigger also returns alert level as `low`, `medium`, or `high` when it's selected in **Task Fields to Send**.
+- **Search tasks** and **Search contacts:** the replacements require at least one search criterion.
 
 ## Obtaining Credentials
 
@@ -153,12 +166,12 @@ Please go to the help in your HighGear system and refer to the following article
 To get started with the HighGear Workflow connector and to trigger a flow when a task enters a workflow web request node in your HighGear system, follow these steps:
 1. Create a HighGear Workflow connection if not created. For a new connection, enter the base URL and subdomain for your HighGear system in addition to the API Key for your integration account.
 2. Add a **When a task enters a web request node** trigger and select a HighGear workflow and node. This will trigger your flow when a task enters the selected workflow node.
-3. Add a **Get task** action to get data from the task. Use the Task Id from the **When a task enters a web request node** trigger and select the task form with the data fields you want to load.
+3. Use the task data from the **When a task enters a web request node** trigger. The Task Id and any task fields selected in the node's **Task Fields to Send** are available as outputs of the trigger. If you need task fields not sent with the trigger, add a **Get task** action. Use the Task Id from the trigger and select the task form with the data fields you want to load.
 4. Add another connector to send task data to. Some common use cases are to create an Outlook event from the start and end date of a HighGear task, send an email about a task to the assignee's email address, or update the status of a corresponding record in another system.
 
 ## Known Issues and Limitations
 
-- Additional data (i.e. Task Fields to Send) included with outbound web requests from a HighGear workflow is not currently supported with the connector. For now, get the data you need via the **Get task** action after receiving a trigger from your HighGear system.
+There are no known issues or limitations at this time.
 
 For issues with the HighGear Workflow connector, please contact [HighGear support](https://www.highgear.com/support/).
 

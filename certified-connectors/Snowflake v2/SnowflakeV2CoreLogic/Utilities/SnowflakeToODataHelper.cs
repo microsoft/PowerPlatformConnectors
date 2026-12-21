@@ -5,8 +5,8 @@
 namespace SnowflakeV2CoreLogic.Utilities
 {
     using System;
+    using System.Collections.Generic;
     using System.Linq;
-    using System.Text;
     using System.Web.OData.Query;
     using Microsoft.Azure.Connectors.SnowflakeV2Contracts.Constants;
     using Microsoft.Azure.Connectors.SnowflakeV2Contracts.Models;
@@ -20,6 +20,7 @@ namespace SnowflakeV2CoreLogic.Utilities
     {
         private const string DateTimeOutputFormat = "yyyy-MM-dd HH:mm:ss.fffffff";
         private const string DateOutputFormat = "yyyy-MM-dd";
+        private const char SkipTokenSeparator = '~';
 
         // Supported filter functions
         // When new functions are added, they need to be added to the capabilityFilterFunction array
@@ -64,7 +65,7 @@ namespace SnowflakeV2CoreLogic.Utilities
             int? columnNameIndex = metadataResponse?.ResultSetMetaData?.RowType?.FindIndex(x => (x.Name != null && x.Name.Equals("COLUMN_NAME", StringComparison.OrdinalIgnoreCase)));
             int? isNullableIndex = metadataResponse?.ResultSetMetaData?.RowType?.FindIndex(x => (x.Name != null && x.Name.Equals("IS_NULLABLE", StringComparison.OrdinalIgnoreCase)));
             int? precisionToRightOfDecimalIndex = metadataResponse?.ResultSetMetaData?.RowType?.FindIndex(x => (x.Name != null && x.Name.Equals("NUMERIC_SCALE", StringComparison.OrdinalIgnoreCase)));
-            string? primaryKey = null;
+            int isIdentityIndex = metadataResponse?.ResultSetMetaData?.RowType?.FindIndex(x => (x.Name != null && x.Name.Equals("IS_IDENTITY", StringComparison.OrdinalIgnoreCase))) ?? -1;
 
             // Throw exceptions if dataTypeIndex, columnNameIndex, or isNullableIndex are null
             if (dataTypeIndex == null || columnNameIndex == null || isNullableIndex == null)
@@ -72,19 +73,13 @@ namespace SnowflakeV2CoreLogic.Utilities
                 throw new ArgumentNullException("Unable to parse table column data. dataTypeIndex, columnNameIndex, or isNullableIndex is null");
             }
 
-            try
+            // Every primary key column is marked as a key, with its position in the key (starting at 1) as the key order.
+            // If the primary key cannot be identified, no column is marked as a key.
+            var primaryKeyColumns = PrimaryKeyHelper.GetPrimaryKeyColumns(primaryKeyResponse);
+            var primaryKeyOrder = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            for (int i = 0; i < primaryKeyColumns.Count; i++)
             {
-                // Try and identify the primary key based on the response from the API
-                int? primaryKeyColumnNameIndex = primaryKeyResponse?.ResultSetMetaData?.RowType?.FindIndex(x => x.Name != null && x.Name.Equals("COLUMN_NAME", StringComparison.OrdinalIgnoreCase));
-
-                if (primaryKeyColumnNameIndex != null)
-                {
-                    primaryKey = (string?)primaryKeyResponse?.Data?[0][(int)primaryKeyColumnNameIndex];
-                }
-            }
-            catch
-            {
-                // Do nothing,  if the primary key cannot be identified, it will be null
+                primaryKeyOrder[primaryKeyColumns[i]] = i + 1;
             }
 
             var properties = new JObject();
@@ -117,17 +112,21 @@ namespace SnowflakeV2CoreLogic.Utilities
                     {
                         var columnName = (string)row[(int)columnNameIndex];
                         var isNullable = (string)row[(int)isNullableIndex];
-                        var isFieldRequired = false;
+                        var isIdentity = isIdentityIndex >= 0 && string.Equals((string?)row[isIdentityIndex], "YES", StringComparison.OrdinalIgnoreCase);
 
-                        if (isNullable != null && isNullable.Equals("NO", StringComparison.OrdinalIgnoreCase))
+                        // Snowflake generates identity (AUTOINCREMENT) values when they are omitted, so they are never required
+                        var isFieldRequired = !isIdentity && isNullable != null && isNullable.Equals("NO", StringComparison.OrdinalIgnoreCase);
+                        if (isFieldRequired)
                         {
                             requiredProperties.Add(new JValue(columnName));
-                            isFieldRequired = true;
                         }
 
                         // Identify if the current column is a primary key and set the KeyType accordingly
-                        var keyType = string.Equals(columnName, primaryKey, StringComparison.OrdinalIgnoreCase) ?
-                                               KeyType.Primary : KeyType.None;
+                        bool isPrimaryKey = primaryKeyOrder.TryGetValue(columnName, out int keyOrder);
+                        var keyType = isPrimaryKey ? KeyType.Primary : KeyType.None;
+
+                        // A key that is read-only and not required is server generated, so clients do not ask for its value
+                        var permission = isPrimaryKey && isIdentity ? "read-only" : "read-write";
 
                         ColumnCapabilitiesMetadata columnCapabilitiesMetadata = new ColumnCapabilitiesMetadata()
                         {
@@ -144,13 +143,18 @@ namespace SnowflakeV2CoreLogic.Utilities
                         {
                             [SchemaPropertyConstants.Type] = datatype.ConnectorDataType,
                             [SchemaPropertyConstants.Title] = columnName,
-                            [SchemaPropertyConstants.KeyOrder] = keyType == KeyType.Primary ? 1 : 0,
                             [SchemaPropertyConstants.Sort] = SortType.AscendingAndDescending,
-                            [SchemaPropertyConstants.Permission] = "read-write",
+                            [SchemaPropertyConstants.Permission] = permission,
                             [SchemaPropertyConstants.KeyType] = keyType,
                             [SchemaPropertyConstants.Required] = isFieldRequired,
                             [SchemaPropertyConstants.Capabilities] = columnCapabilitiesMetadataJson,
                         };
+
+                        // x-ms-keyOrder may only be set on primary key columns
+                        if (isPrimaryKey)
+                        {
+                            rowEntry.Add(SchemaPropertyConstants.KeyOrder, keyOrder);
+                        }
 
                         if (!string.IsNullOrEmpty(datatype.ConnectorDataFormat))
                         {
@@ -214,6 +218,76 @@ namespace SnowflakeV2CoreLogic.Utilities
         }
 
         /// <summary>
+        /// Number of rows in one page of items: $top when present, otherwise the default page size.
+        /// </summary>
+        /// <param name="optionsFromRequest">The OData options of the request.</param>
+        /// <returns>The page size.</returns>
+        public static long GetPageSize(ODataQueryOptions optionsFromRequest)
+        {
+            return optionsFromRequest.Top != null ? optionsFromRequest.Top.Value : Constants.DefaultNumberOfRowsToReturn;
+        }
+
+        /// <summary>
+        /// Builds the link to the next partition of the statement that reads the current page, which starts at <paramref name="skip"/>.
+        /// </summary>
+        /// <returns>The link.</returns>
+        public static Uri GeneratePartitionNextLink(
+            Uri referrerUri,
+            ODataQueryOptions optionsFromRequest,
+            long skip,
+            string statementHandle,
+            int nextPartitionIndex,
+            int totalPartitions)
+        {
+            string skipToken = $"{statementHandle}{SkipTokenSeparator}{nextPartitionIndex}{SkipTokenSeparator}{totalPartitions}";
+            return GenerateNextLink(referrerUri, optionsFromRequest, skip, skipToken);
+        }
+
+        /// <summary>
+        /// Builds the link to the page after the current one, which runs a new statement starting at <paramref name="nextSkip"/>.
+        /// </summary>
+        /// <returns>The link.</returns>
+        public static Uri GenerateNextPageLink(
+            Uri referrerUri,
+            ODataQueryOptions optionsFromRequest,
+            long nextSkip)
+        {
+            return GenerateNextLink(referrerUri, optionsFromRequest, nextSkip, null);
+        }
+
+        /// <summary>
+        /// Reads a $skiptoken made by <see cref="GeneratePartitionNextLink"/>. Its partition count is not returned:
+        /// the statement's own metadata is the source of truth for it. The statement handle must be a UUID,
+        /// because it becomes part of the path of an authenticated Snowflake request.
+        /// </summary>
+        /// <returns>Whether the token refers to a partition of a statement.</returns>
+        public static bool TryParsePartitionSkipToken(string? skipToken, out string? statementHandle, out int partitionIndex)
+        {
+            statementHandle = null;
+            partitionIndex = 0;
+
+            if (skipToken == null || skipToken.Length == 0)
+            {
+                return false;
+            }
+
+            string[] parts = skipToken.Split(SkipTokenSeparator);
+            if (parts.Length != 3)
+            {
+                return false;
+            }
+
+            if (!Guid.TryParseExact(parts[0], "D", out _))
+            {
+                return false;
+            }
+
+            statementHandle = parts[0];
+            return int.TryParse(parts[1], out partitionIndex)
+                && int.TryParse(parts[2], out _);
+        }
+
+        /// <summary>
         /// Converts value into the correct .NET data type based on snowflake datatype mapping
         /// </summary>
         /// <param name="snowflakeDataType">The datatype in the Snowflake database/schema</param>
@@ -258,102 +332,6 @@ namespace SnowflakeV2CoreLogic.Utilities
             }
         }
 
-        public static Uri? GenerateNextLink(
-            Uri referrerUri,
-            ODataQueryOptions optionsFromRequest,
-            int recordsFetched,
-            int totalRecords)
-        {
-            int offset = 0;
-
-            if (optionsFromRequest.Skip?.Value != null)
-            {
-                offset = (int)optionsFromRequest.Skip.Value;
-            }
-
-            int totalNumberOfRecordsRead = (int)recordsFetched + offset;
-
-            // No more records to read
-            if (totalRecords <= totalNumberOfRecordsRead)
-            {
-                return null;
-            }
-
-            // The format of the link should be the baseURL with original filters and adjusted offsets
-            string? filter = (optionsFromRequest.Filter == null) ? null : optionsFromRequest.Filter.RawValue;
-            string endpointUrl = referrerUri.GetLeftPart(UriPartial.Path);
-            string? orderBy = optionsFromRequest.OrderBy != null ? optionsFromRequest.OrderBy.RawValue : null;
-            string? select = optionsFromRequest.SelectExpand != null ? optionsFromRequest.SelectExpand.RawSelect : null;
-            string? top = optionsFromRequest.Top != null ? optionsFromRequest.Top.RawValue : null;
-            string? skip = totalNumberOfRecordsRead.ToString();
-
-            StringBuilder nextUrl = new StringBuilder();
-
-            bool firstOption = true;
-
-            if (endpointUrl != null)
-            {
-                nextUrl.Append(endpointUrl);
-                nextUrl.Append("?");
-            }
-
-            if (orderBy != null)
-            {
-                if (!firstOption)
-                {
-                    nextUrl.Append("&");
-                }
-
-                nextUrl.Append($"$orderby={orderBy}");
-                firstOption = false;
-            }
-
-            if (select != null)
-            {
-                if (!firstOption)
-                {
-                    nextUrl.Append("&");
-                }
-
-                nextUrl.Append($"$select={select}");
-                firstOption = false;
-            }
-
-            if (top != null)
-            {
-                if (!firstOption)
-                {
-                    nextUrl.Append("&");
-                }
-
-                nextUrl.Append($"$top={top}");
-                firstOption = false;
-            }
-
-            if (skip != null)
-            {
-                if (!firstOption)
-                {
-                    nextUrl.Append("&");
-                }
-
-                nextUrl.Append($"$skip={skip}");
-                firstOption = false;
-            }
-
-            if (filter != null)
-            {
-                if (!firstOption)
-                {
-                    nextUrl.Append("&");
-                }
-
-                nextUrl.Append($"$filter={filter}");
-            }
-
-            return new Uri(nextUrl.ToString());
-        }
-
         /// <summary>
         /// Snowflake overloads different data types with the same name. This function adjusts the data type based on other columns to ensure it maps correctly
         /// with downstream clients
@@ -388,16 +366,22 @@ namespace SnowflakeV2CoreLogic.Utilities
         private static string ConvertSnowflakeDateTimeNtzToString(
             string snowflakeDateTime)
         {
-            // Snowflake returns data as "unixTime.F9" (meaning utc.9 fractional seconds) which doesn't parse natively with .NET
-            // We need to split the two parts up and parse handle them separately before recombining them
+            // Snowflake returns data as "unixTime.F" (seconds since epoch, optionally followed by fractional
+            // seconds) which doesn't parse natively with .NET. The number of fractional digits depends on the
+            // column's scale (0-9): scale 0 columns are returned with no fractional part at all (no '.'), while
+            // higher scales include that many fractional digits. We split the parts and handle them separately.
             string[] dateTimeParts = snowflakeDateTime.Split('.');
 
             // Convert the time since epoch to a datetimeoffset
             var parsedDateTime = DateTimeOffset.FromUnixTimeSeconds(long.Parse(dateTimeParts[0]));
 
-            DateTimeOffset parsedDateTimeWithFullPrecision = ParseAndAddFractionalSecondsToDateTime(dateTimeParts[1], parsedDateTime);
+            // A fractional component is only present when the column scale is greater than 0.
+            if (dateTimeParts.Length > 1)
+            {
+                parsedDateTime = ParseAndAddFractionalSecondsToDateTime(dateTimeParts[1], parsedDateTime);
+            }
 
-            return parsedDateTimeWithFullPrecision.ToString(DateTimeOutputFormat);
+            return parsedDateTime.ToString(DateTimeOutputFormat);
         }
 
         /// <summary>
@@ -408,16 +392,21 @@ namespace SnowflakeV2CoreLogic.Utilities
         private static string ConvertSnowflakeDateTimeWithTzToString(
             string snowflakeDateTime)
         {
-            // Snowflake returns data as "unixTime.F9 +0000" which doesn't parse natively with .NET
-            // We need to split the components two parts up and parse them separately before recombining them
+            // Snowflake returns data as "unixTime.F +0000" which doesn't parse natively with .NET.
+            // As with TIMESTAMP_NTZ, the fractional part is only present when the column scale is greater than 0.
+            // We first strip the trailing time zone offset, then split the seconds and fractional parts.
             // Note: the offset is not used because snowflake stores the timestamp in UTC which is what we want to return
-            string[] dateTimeParts = snowflakeDateTime.Split('.', ' ');
+            string timePart = snowflakeDateTime.Split(' ')[0];
+            string[] dateTimeParts = timePart.Split('.');
 
             // Convert the time since epoch to a datetimeoffset
             var parsedDateTime = DateTimeOffset.FromUnixTimeSeconds(long.Parse(dateTimeParts[0]));
 
-            // Include the fractional seconds
-            parsedDateTime = ParseAndAddFractionalSecondsToDateTime(dateTimeParts[1], parsedDateTime);
+            // Include the fractional seconds when present (scale > 0)
+            if (dateTimeParts.Length > 1)
+            {
+                parsedDateTime = ParseAndAddFractionalSecondsToDateTime(dateTimeParts[1], parsedDateTime);
+            }
 
             return parsedDateTime.ToString(DateTimeOutputFormat);
         }
@@ -432,13 +421,66 @@ namespace SnowflakeV2CoreLogic.Utilities
             string fractionalSeconds,
             DateTimeOffset dateTime)
         {
-            // Add the nanoseconds to the parsed datetime
-            var nanoseconds = long.Parse(fractionalSeconds);
+            if (string.IsNullOrEmpty(fractionalSeconds))
+            {
+                return dateTime;
+            }
+
+            // The fractional component is a decimal fraction of a second whose length matches the column's
+            // scale (1-9 digits). To interpret it correctly regardless of scale we normalize it to nanosecond
+            // precision (9 digits) by right-padding with zeros, e.g. scale 6 ".123456" -> "123456000" ns.
+            // Anything beyond 9 digits is truncated since nanoseconds are the finest unit Snowflake supports.
+            string nanosecondsString = fractionalSeconds.Length >= 9
+                ? fractionalSeconds.Substring(0, 9)
+                : fractionalSeconds.PadRight(9, '0');
+
+            var nanoseconds = long.Parse(nanosecondsString);
 
             // Convert nanoseconds to Ticks (1 Tick == 100 nanoseconds)
             var ticks = nanoseconds / 100;
             var parsedDateTimeWithFractionalSeconds = dateTime.AddTicks(ticks);
             return parsedDateTimeWithFractionalSeconds;
+        }
+
+        private static Uri GenerateNextLink(
+            Uri referrerUri,
+            ODataQueryOptions optionsFromRequest,
+            long skip,
+            string? skipToken)
+        {
+            var parameters = new List<string>();
+
+            if (optionsFromRequest.OrderBy != null)
+            {
+                parameters.Add($"$orderby={Uri.EscapeDataString(optionsFromRequest.OrderBy.RawValue)}");
+            }
+
+            if (optionsFromRequest.SelectExpand?.RawSelect != null)
+            {
+                parameters.Add($"$select={Uri.EscapeDataString(optionsFromRequest.SelectExpand.RawSelect)}");
+            }
+
+            if (optionsFromRequest.Top != null)
+            {
+                parameters.Add($"$top={Uri.EscapeDataString(optionsFromRequest.Top.RawValue)}");
+            }
+
+            if (skip > 0)
+            {
+                parameters.Add($"$skip={skip}");
+            }
+
+            if (optionsFromRequest.Filter != null)
+            {
+                parameters.Add($"$filter={Uri.EscapeDataString(optionsFromRequest.Filter.RawValue)}");
+            }
+
+            if (skipToken != null)
+            {
+                parameters.Add($"$skiptoken={Uri.EscapeDataString(skipToken)}");
+            }
+
+            return new Uri($"{referrerUri.GetLeftPart(UriPartial.Path)}?{string.Join("&", parameters)}");
         }
     }
 }

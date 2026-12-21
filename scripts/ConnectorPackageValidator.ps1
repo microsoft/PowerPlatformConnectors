@@ -287,7 +287,12 @@ try {
     }
 
     # Step 5: The contents in extracted temp path folder should have no folder, 3 zip files if plugin enabled, 2 zip files if no plugin
-    $pkgAssetFoldereName = Get-ChildItem -Path $tempFolder2 -Directory
+    # Expand the folder name: Get-ChildItem returns DirectoryInfo objects, and
+    # interpolating one into a path string yields its full path, which would
+    # build an invalid path such as "$tempFolder2/C:\...\PkgAssets" and fail
+    # validation (PowerShell 7). The other lookups in this script already use
+    # -ExpandProperty Name for the same reason.
+    $pkgAssetFoldereName = Get-ChildItem -Path $tempFolder2 -Directory | Select-Object -ExpandProperty Name
 
     $folderPath = "$tempFolder2/$pkgAssetFoldereName"
 

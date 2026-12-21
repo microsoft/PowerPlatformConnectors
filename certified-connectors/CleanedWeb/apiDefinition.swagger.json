@@ -1,0 +1,664 @@
+{
+  "swagger": "2.0",
+  "info": {
+    "title": "CleanedWeb",
+    "description": "CleanedWeb turns websites into maintained data sources. Run a source from its catalog, such as job posts, products or listings from a site, and use the structured records in your flows.",
+    "version": "1.0",
+    "contact": {
+      "name": "CleanedWeb Support",
+      "url": "https://cleanedweb.com/contact/",
+      "email": "info@cleanedweb.com"
+    }
+  },
+  "host": "api.cleanedweb.com",
+  "basePath": "/",
+  "schemes": [
+    "https"
+  ],
+  "consumes": [
+    "application/json"
+  ],
+  "produces": [
+    "application/json"
+  ],
+  "paths": {
+    "/v1/catalog/public/apis/{api_id}/endpoints/{endpoint_id}/run": {
+      "post": {
+        "operationId": "RunCatalogApi",
+        "summary": "Run a catalog API",
+        "description": "Runs a catalog API with the inputs you set and returns its records when the run ends within about 25 seconds. A longer run keeps going; read it later with Get run records.",
+        "x-ms-visibility": "important",
+        "parameters": [
+          {
+            "name": "api_id",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "x-ms-url-encoding": "single",
+            "x-ms-summary": "Catalog API",
+            "description": "The catalog API to run.",
+            "x-ms-dynamic-values": {
+              "operationId": "FindCatalogApis",
+              "parameters": {
+                "limit": 100
+              },
+              "value-collection": "items",
+              "value-path": "api_id",
+              "value-title": "name"
+            }
+          },
+          {
+            "name": "endpoint_id",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "x-ms-url-encoding": "single",
+            "x-ms-summary": "Endpoint",
+            "description": "The endpoint to run. Most catalog APIs have one.",
+            "x-ms-dynamic-values": {
+              "operationId": "GetCatalogApi",
+              "parameters": {
+                "api_id": {
+                  "parameter": "api_id"
+                }
+              },
+              "value-collection": "endpoints",
+              "value-path": "endpoint_id",
+              "value-title": "name"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "type": "string",
+            "x-ms-visibility": "advanced",
+            "x-ms-summary": "Idempotency Key",
+            "description": "Optional. The same key and inputs return the same run and never charge twice. Leave empty to start a new run each time."
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "type": "object",
+              "properties": {
+                "input": {
+                  "type": "object",
+                  "x-ms-summary": "Inputs",
+                  "description": "The inputs this catalog API accepts.",
+                  "x-ms-dynamic-schema": {
+                    "operationId": "GetEndpointContract",
+                    "parameters": {
+                      "api_id": {
+                        "parameter": "api_id"
+                      },
+                      "endpoint_id": {
+                        "parameter": "endpoint_id"
+                      }
+                    },
+                    "value-path": "input"
+                  }
+                },
+                "max_items": {
+                  "type": "integer",
+                  "format": "int32",
+                  "default": 25,
+                  "x-ms-summary": "Max Records",
+                  "description": "Stop after this many records. You pay per record delivered."
+                },
+                "wait_seconds": {
+                  "type": "integer",
+                  "format": "int32",
+                  "default": 25,
+                  "x-ms-visibility": "internal",
+                  "x-ms-summary": "Wait Seconds",
+                  "description": "How long the request waits for the run to end."
+                }
+              },
+              "required": [
+                "wait_seconds"
+              ]
+            },
+            "description": "The inputs and limits for the run."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The run and, when it finished in time, its records.",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "finished": {
+                  "type": "boolean",
+                  "x-ms-summary": "Finished",
+                  "description": "True when the run ended before the action returned."
+                },
+                "run_id": {
+                  "type": "string",
+                  "x-ms-summary": "Run ID",
+                  "description": "The ID of the run."
+                },
+                "status": {
+                  "type": "string",
+                  "x-ms-summary": "Status",
+                  "description": "The run status, such as finished or running."
+                },
+                "stop_reason": {
+                  "type": "string",
+                  "x-ms-summary": "Stop Reason",
+                  "description": "Why the run stopped, such as max_items."
+                },
+                "record_count": {
+                  "type": "integer",
+                  "format": "int32",
+                  "x-ms-summary": "Record Count",
+                  "description": "How many records the run returned."
+                },
+                "records_charged": {
+                  "type": "integer",
+                  "format": "int32",
+                  "x-ms-summary": "Records Charged",
+                  "description": "How many records were charged."
+                },
+                "idempotency_key": {
+                  "type": "string",
+                  "x-ms-summary": "Idempotency Key",
+                  "description": "The key this run was started with."
+                },
+                "records": {
+                  "type": "array",
+                  "x-ms-summary": "Records",
+                  "description": "The records the run returned.",
+                  "items": {
+                    "type": "object",
+                    "x-ms-dynamic-schema": {
+                      "operationId": "GetEndpointContract",
+                      "parameters": {
+                        "api_id": {
+                          "parameter": "api_id"
+                        },
+                        "endpoint_id": {
+                          "parameter": "endpoint_id"
+                        }
+                      },
+                      "value-path": "record"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/runs/{run_id}/items": {
+      "get": {
+        "operationId": "GetRunRecords",
+        "summary": "Get run records",
+        "description": "Gets the records of a run by its ID. Reading records costs nothing.",
+        "x-ms-visibility": "important",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "x-ms-url-encoding": "single",
+            "x-ms-summary": "Run ID",
+            "description": "The ID of the run, from Run a catalog API or When a run finishes."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32",
+            "default": 100,
+            "x-ms-visibility": "advanced",
+            "x-ms-summary": "Page Size",
+            "description": "How many records to return in one page, up to 500."
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "x-ms-visibility": "advanced",
+            "x-ms-summary": "Next Page Cursor",
+            "description": "The Next Page Cursor from an earlier call, to read the next page."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of the run's records.",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "run_id": {
+                  "type": "string",
+                  "x-ms-summary": "Run ID",
+                  "description": "The ID of the run."
+                },
+                "run_status": {
+                  "type": "string",
+                  "x-ms-summary": "Run Status",
+                  "description": "The run status, such as finished or running."
+                },
+                "count": {
+                  "type": "integer",
+                  "format": "int32",
+                  "x-ms-summary": "Count",
+                  "description": "How many records are in this page."
+                },
+                "next_cursor": {
+                  "type": "string",
+                  "x-ms-summary": "Next Page Cursor",
+                  "description": "Pass this to read the next page. Empty on the last page."
+                },
+                "items": {
+                  "type": "array",
+                  "x-ms-summary": "Records",
+                  "description": "The records in this page. Their fields depend on the catalog API.",
+                  "items": {
+                    "type": "object",
+                    "x-ms-summary": "Record",
+                    "description": "One record."
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/runs/{run_id}": {
+      "get": {
+        "operationId": "GetRun",
+        "summary": "Get a run",
+        "description": "Gets the status, record count and charge of a run by its ID.",
+        "x-ms-visibility": "advanced",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "x-ms-url-encoding": "single",
+            "x-ms-summary": "Run ID",
+            "description": "The ID of the run."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The run.",
+            "schema": {
+              "$ref": "#/definitions/Run"
+            }
+          }
+        }
+      }
+    },
+    "/v1/runs": {
+      "get": {
+        "operationId": "WhenARunFinishes",
+        "summary": "When a run finishes",
+        "description": "This operation triggers when a run in your workspace finishes, scheduled runs included.",
+        "x-ms-visibility": "important",
+        "x-ms-trigger": "batch",
+        "x-ms-trigger-metadata": {
+          "mode": "polling",
+          "kind": "query"
+        },
+        "x-ms-trigger-hint": "To see it work now, start a small run of a catalog API in CleanedWeb.",
+        "parameters": [
+          {
+            "name": "api_id",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "x-ms-summary": "Catalog API",
+            "description": "Only runs of this catalog API. Leave empty for every run in your workspace.",
+            "x-ms-dynamic-values": {
+              "operationId": "FindCatalogApis",
+              "parameters": {
+                "limit": 100
+              },
+              "value-collection": "items",
+              "value-path": "api_id",
+              "value-title": "name"
+            }
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "x-ms-visibility": "internal",
+            "x-ms-summary": "Finished After",
+            "description": "Polling state: runs that finished after this time."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Runs that finished since the last check, newest first.",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "cursor": {
+                  "type": "string",
+                  "x-ms-visibility": "internal",
+                  "x-ms-summary": "Cursor",
+                  "description": "The finish time of the newest run seen."
+                },
+                "value": {
+                  "type": "array",
+                  "x-ms-summary": "Runs",
+                  "description": "The runs that finished.",
+                  "items": {
+                    "$ref": "#/definitions/Run"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/catalog/public/apis": {
+      "get": {
+        "operationId": "FindCatalogApis",
+        "summary": "Find catalog APIs",
+        "description": "Finds catalog APIs by words such as a site, topic or kind of record. Nothing runs and nothing is charged.",
+        "x-ms-visibility": "advanced",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "x-ms-summary": "Search",
+            "description": "Words to match, such as a site name or a kind of record."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32",
+            "default": 25,
+            "x-ms-visibility": "advanced",
+            "x-ms-summary": "Limit",
+            "description": "How many catalog APIs to return, up to 100."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32",
+            "default": 0,
+            "x-ms-visibility": "advanced",
+            "x-ms-summary": "Offset",
+            "description": "How many matches to skip, for paging."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The matching catalog APIs.",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "items": {
+                  "type": "array",
+                  "x-ms-summary": "Catalog APIs",
+                  "description": "The matching catalog APIs.",
+                  "items": {
+                    "$ref": "#/definitions/CatalogApi"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/catalog/public/apis/{api_id}": {
+      "get": {
+        "operationId": "GetCatalogApi",
+        "summary": "Get a catalog API",
+        "description": "Gets one catalog API with its endpoints.",
+        "x-ms-visibility": "internal",
+        "parameters": [
+          {
+            "name": "api_id",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "x-ms-url-encoding": "single",
+            "x-ms-summary": "Catalog API",
+            "description": "The ID of the catalog API."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The catalog API.",
+            "schema": {
+              "$ref": "#/definitions/CatalogApi"
+            }
+          }
+        }
+      }
+    },
+    "/v1/catalog/public/apis/{api_id}/endpoints/{endpoint_id}/contract": {
+      "get": {
+        "operationId": "GetEndpointContract",
+        "summary": "Get endpoint fields",
+        "description": "Gets the input fields and record fields of one endpoint, for building the action's form.",
+        "x-ms-visibility": "internal",
+        "parameters": [
+          {
+            "name": "api_id",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "x-ms-url-encoding": "single",
+            "x-ms-summary": "Catalog API",
+            "description": "The ID of the catalog API."
+          },
+          {
+            "name": "endpoint_id",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "x-ms-url-encoding": "single",
+            "x-ms-summary": "Endpoint",
+            "description": "The ID of the endpoint."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The endpoint's input and record schemas.",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "input": {
+                  "type": "object",
+                  "x-ms-summary": "Input Schema",
+                  "description": "The schema of the endpoint's inputs."
+                },
+                "record": {
+                  "type": "object",
+                  "x-ms-summary": "Record Schema",
+                  "description": "The schema of one record."
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "Run": {
+      "type": "object",
+      "properties": {
+        "run_id": {
+          "type": "string",
+          "x-ms-summary": "Run ID",
+          "description": "The ID of the run."
+        },
+        "source_id": {
+          "type": "string",
+          "x-ms-summary": "Catalog API ID",
+          "description": "The ID of the catalog API that ran."
+        },
+        "status": {
+          "type": "string",
+          "x-ms-summary": "Status",
+          "description": "The run status, such as finished, failed or running."
+        },
+        "stop_reason": {
+          "type": "string",
+          "x-ms-summary": "Stop Reason",
+          "description": "Why the run stopped, such as max_items."
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "x-ms-summary": "Created At",
+          "description": "When the run was created."
+        },
+        "finished_at": {
+          "type": "string",
+          "format": "date-time",
+          "x-ms-summary": "Finished At",
+          "description": "When the run finished."
+        },
+        "units_charged": {
+          "type": "integer",
+          "format": "int32",
+          "x-ms-summary": "Records Charged",
+          "description": "How many records were charged."
+        },
+        "progress": {
+          "type": "object",
+          "x-ms-summary": "Progress",
+          "description": "Counts from the run.",
+          "properties": {
+            "items": {
+              "type": "integer",
+              "format": "int32",
+              "x-ms-summary": "Record Count",
+              "description": "How many records the run returned."
+            },
+            "pages": {
+              "type": "integer",
+              "format": "int32",
+              "x-ms-summary": "Pages Read",
+              "description": "How many pages the run read."
+            }
+          }
+        }
+      }
+    },
+    "CatalogApi": {
+      "type": "object",
+      "properties": {
+        "api_id": {
+          "type": "string",
+          "x-ms-summary": "Catalog API ID",
+          "description": "The ID of the catalog API."
+        },
+        "name": {
+          "type": "string",
+          "x-ms-summary": "Name",
+          "description": "The name of the catalog API."
+        },
+        "short_description": {
+          "type": "string",
+          "x-ms-summary": "Description",
+          "description": "What the catalog API returns."
+        },
+        "category": {
+          "type": "string",
+          "x-ms-summary": "Category",
+          "description": "The category of the catalog API."
+        },
+        "health": {
+          "type": "string",
+          "x-ms-summary": "Health",
+          "description": "Whether the catalog API is healthy right now."
+        },
+        "site": {
+          "type": "object",
+          "x-ms-summary": "Site",
+          "description": "The website the catalog API reads.",
+          "properties": {
+            "name": {
+              "type": "string",
+              "x-ms-summary": "Site Name",
+              "description": "The name of the website."
+            },
+            "domain": {
+              "type": "string",
+              "x-ms-summary": "Site Domain",
+              "description": "The domain of the website."
+            }
+          }
+        },
+        "endpoints": {
+          "type": "array",
+          "x-ms-summary": "Endpoints",
+          "description": "The endpoints of the catalog API.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "endpoint_id": {
+                "type": "string",
+                "x-ms-summary": "Endpoint ID",
+                "description": "The ID of the endpoint."
+              },
+              "name": {
+                "type": "string",
+                "x-ms-summary": "Endpoint Name",
+                "description": "The name of the endpoint."
+              },
+              "status": {
+                "type": "string",
+                "x-ms-summary": "Endpoint Status",
+                "description": "Whether the endpoint is available."
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "securityDefinitions": {
+    "API Key": {
+      "type": "apiKey",
+      "in": "header",
+      "name": "Authorization"
+    }
+  },
+  "security": [
+    {
+      "API Key": []
+    }
+  ],
+  "x-ms-connector-metadata": [
+    {
+      "propertyName": "Website",
+      "propertyValue": "https://cleanedweb.com"
+    },
+    {
+      "propertyName": "Privacy policy",
+      "propertyValue": "https://cleanedweb.com/legal/privacy/"
+    },
+    {
+      "propertyName": "Categories",
+      "propertyValue": "Data;IT Operations"
+    }
+  ]
+}
