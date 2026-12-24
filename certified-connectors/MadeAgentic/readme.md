@@ -1,6 +1,6 @@
 # MadeAgentic AI Receptionist
 
-Connect MadeAgentic AI website and phone receptionists directly to Microsoft Power Automate, Dynamics 365, SharePoint Lists, Excel Online, Microsoft Planner, Outlook, and Microsoft Teams without writing custom webhooks.
+Connect the MadeAgentic AI receptionist and website chatbot directly to Microsoft Power Automate, Dynamics 365, SharePoint Lists, Excel Online, Microsoft Planner, Outlook, and Microsoft Teams without writing custom webhooks.
 
 MadeAgentic answers website visitors by chat or voice and answers inbound phone calls 24/7, qualifies leads, books appointments into Outlook Calendar, Microsoft Bookings, Cal.com, or Calendly, captures callback requests, and sends structured lead and conversation data straight into your Microsoft 365 workflows.
 
