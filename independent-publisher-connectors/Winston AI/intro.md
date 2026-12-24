@@ -22,6 +22,13 @@ Winston AI\u2019s plagiarism API is a powerful tool designed to check text for p
 ### Compare texts
 Compare two texts to find similarities and differences between them. This endpoint analyzes both texts and returns detailed information about matching content, word counts, and similarity scores.
 
+## Updates in this version
+Connector version 1.1. Response schema corrections only. No operations, parameters, authentication or custom code were added, removed or otherwise changed.
+- **AI text detection**: `sentences` is now typed as an array of sentence objects (`text`, `score`). It was previously declared as a single object, although the API returns an array.
+- **AI image detection**: `human_probability` and `ai_probability` are now typed as `number` instead of `integer`. Both are probabilities between 0 and 1.
+
+These are output field type changes (OutputFieldTypeChanged). They are applied to the existing operations instead of through operational versioning. The connector was first certified in #3999 and has no established user base, and the previous types did not match the actual API response, so the old schema had no working behavior to preserve. Flows that used the previous `sentences` fields directly will need an "Apply to each" loop over the array. Flows that read the probabilities will now receive the decimal value.
+
 ## Known Issues and Limitations
 There are no known issues at this time, however there are some limitations applied on the API level (not the connector). Please review the relevant documentation.
 
