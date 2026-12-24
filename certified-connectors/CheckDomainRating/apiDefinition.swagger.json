@@ -1,0 +1,309 @@
+{
+  "swagger": "2.0",
+  "info": {
+    "title": "CheckDomainRating.com",
+    "description": "Get the rating (0 to 100) of up to 100 domains in one step, and list the monthly data files your plan covers. The rating is an independent 0 to 100 logarithmic rating based on the number and authority of unique linking domains, computed from our own web-scale link index, refreshed monthly.",
+    "version": "1.0.0",
+    "contact": {
+      "name": "CheckDomainRating.com",
+      "url": "https://checkdomainrating.com",
+      "email": "hello@checkdomainrating.com"
+    }
+  },
+  "host": "checkdomainrating.com",
+  "basePath": "/api/v1",
+  "schemes": [
+    "https"
+  ],
+  "consumes": [
+    "application/json"
+  ],
+  "produces": [
+    "application/json"
+  ],
+  "paths": {
+    "/ratings": {
+      "post": {
+        "operationId": "RateDomains",
+        "summary": "Rate domains",
+        "description": "Gets the rating (0 to 100) of up to 100 domains or URLs in one request. Results come back in the order sent. URLs are reduced to their domain.",
+        "x-ms-visibility": "important",
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "type": "object",
+              "required": [
+                "domains"
+              ],
+              "properties": {
+                "domains": {
+                  "type": "array",
+                  "title": "Domains",
+                  "description": "Up to 100 domains or URLs, for example example.com.",
+                  "x-ms-visibility": "important",
+                  "items": {
+                    "type": "string",
+                    "title": "Domain",
+                    "description": "A domain or URL."
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The ratings, in the order sent.",
+            "schema": {
+              "$ref": "#/definitions/Ratings"
+            }
+          },
+          "400": {
+            "description": "The domains list was missing or empty.",
+            "schema": {
+              "$ref": "#/definitions/Error"
+            }
+          },
+          "401": {
+            "description": "The API key was missing or wrong.",
+            "schema": {
+              "$ref": "#/definitions/Error"
+            }
+          },
+          "422": {
+            "description": "More than 100 domains were sent.",
+            "schema": {
+              "$ref": "#/definitions/Error"
+            }
+          },
+          "429": {
+            "description": "A free key has used its requests for the day. It resets at midnight UTC.",
+            "schema": {
+              "$ref": "#/definitions/Error"
+            }
+          }
+        }
+      }
+    },
+    "/downloads": {
+      "get": {
+        "operationId": "ListDataDownloads",
+        "summary": "List data downloads",
+        "description": "Lists the monthly data files your plan covers, newest first, each with a signed download link. Needs a monthly plan or a yearly data licence.",
+        "x-ms-visibility": "important",
+        "parameters": [
+          {
+            "name": "expires_in",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32",
+            "minimum": 60,
+            "maximum": 86400,
+            "default": 3600,
+            "x-ms-summary": "Link lifetime (seconds)",
+            "description": "How long each download link works, from 60 to 86400 seconds.",
+            "x-ms-visibility": "advanced"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The data files.",
+            "schema": {
+              "$ref": "#/definitions/Catalogue"
+            }
+          },
+          "401": {
+            "description": "The API key was missing or wrong.",
+            "schema": {
+              "$ref": "#/definitions/Error"
+            }
+          },
+          "403": {
+            "description": "The key has no monthly plan or yearly data licence behind it.",
+            "schema": {
+              "$ref": "#/definitions/Error"
+            }
+          }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "Ratings": {
+      "type": "object",
+      "properties": {
+        "generated_at": {
+          "type": "string",
+          "format": "date-time",
+          "title": "Generated at",
+          "description": "When this response was built."
+        },
+        "month": {
+          "type": "string",
+          "title": "Data month",
+          "description": "The monthly release these ratings come from, for example 2025-12.",
+          "x-nullable": true
+        },
+        "count": {
+          "type": "integer",
+          "format": "int32",
+          "title": "Count",
+          "description": "How many entries are in the ratings list."
+        },
+        "ratings": {
+          "type": "array",
+          "title": "Ratings",
+          "description": "One entry for each domain sent, in the same order.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "input": {
+                "type": "string",
+                "title": "Input",
+                "description": "The entry you sent, unchanged."
+              },
+              "domain": {
+                "type": "string",
+                "title": "Domain",
+                "description": "The domain the entry was read as. Empty if it could not be read as a domain.",
+                "x-nullable": true
+              },
+              "rating": {
+                "type": "integer",
+                "format": "int32",
+                "title": "Rating",
+                "description": "The rating, from 0 to 100. Empty only if the entry could not be read as a domain.",
+                "x-nullable": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "Catalogue": {
+      "type": "object",
+      "properties": {
+        "generated_at": {
+          "type": "string",
+          "format": "date-time",
+          "title": "Generated at",
+          "description": "When this response was built."
+        },
+        "current_month": {
+          "type": "string",
+          "title": "Current month",
+          "description": "The newest monthly release, for example 2025-12.",
+          "x-nullable": true
+        },
+        "subscription_ends_at": {
+          "type": "string",
+          "format": "date-time",
+          "title": "Plan ends at",
+          "description": "When your access ends.",
+          "x-nullable": true
+        },
+        "count": {
+          "type": "integer",
+          "format": "int32",
+          "title": "Count",
+          "description": "How many files are listed."
+        },
+        "downloads": {
+          "type": "array",
+          "title": "Downloads",
+          "description": "The data files, newest first.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "month": {
+                "type": "string",
+                "title": "Month",
+                "description": "The month of this release, for example 2025-12."
+              },
+              "filename": {
+                "type": "string",
+                "title": "File name",
+                "description": "The name to save the file as."
+              },
+              "size_bytes": {
+                "type": "integer",
+                "format": "int64",
+                "title": "Size (bytes)",
+                "description": "The exact size of the file."
+              },
+              "domain_count": {
+                "type": "integer",
+                "format": "int64",
+                "title": "Domain count",
+                "description": "How many domains the file rates.",
+                "x-nullable": true
+              },
+              "etag": {
+                "type": "string",
+                "title": "ETag",
+                "description": "A fingerprint of the file, to check a copy you already have.",
+                "x-nullable": true
+              },
+              "computed_at": {
+                "type": "string",
+                "format": "date-time",
+                "title": "Computed at",
+                "description": "When the ratings in the file were computed.",
+                "x-nullable": true
+              },
+              "url": {
+                "type": "string",
+                "title": "Download link",
+                "description": "A signed link to the file. Open it with no extra headers."
+              },
+              "url_expires_at": {
+                "type": "string",
+                "format": "date-time",
+                "title": "Link expires at",
+                "description": "After this time the link stops working. List the files again for a new one."
+              }
+            }
+          }
+        }
+      }
+    },
+    "Error": {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "string",
+          "title": "Error code",
+          "description": "A short code, for example daily_limit_reached."
+        },
+        "message": {
+          "type": "string",
+          "title": "Message",
+          "description": "What went wrong, in plain words."
+        }
+      }
+    }
+  },
+  "parameters": {},
+  "responses": {},
+  "securityDefinitions": {},
+  "security": [],
+  "tags": [],
+  "x-ms-connector-metadata": [
+    {
+      "propertyName": "Website",
+      "propertyValue": "https://checkdomainrating.com"
+    },
+    {
+      "propertyName": "Privacy policy",
+      "propertyValue": "https://checkdomainrating.com/en/privacy-policy"
+    },
+    {
+      "propertyName": "Categories",
+      "propertyValue": "Marketing;Data"
+    }
+  ]
+}
