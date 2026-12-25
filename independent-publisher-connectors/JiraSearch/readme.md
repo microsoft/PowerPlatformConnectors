@@ -1,5 +1,5 @@
 # Jira Search Api
-Jira Software is part of a family of products designed to help teams of all types manage work. Originally, Jira was designed as a bug and issue tracker. But today, Jira has evolved into a powerful work management tool for all kinds of use cases, from requirements and test case management to agile software development. This connector provides access to the v2 Jira issue search API which is not exposed using the built-in JIRA connector.  
+Jira Software is part of a family of products designed to help teams of all types manage work. Originally, Jira was designed as a bug and issue tracker. But today, Jira has evolved into a powerful work management tool for all kinds of use cases, from requirements and test case management to agile software development. This connector provides access to the Jira Cloud enhanced issue search API (`GET /rest/api/3/search/jql`) which is not exposed using the built-in JIRA connector. The previous `/rest/api/2/search` endpoint was removed by Atlassian and returns HTTP 410 (CHANGE-2046).  
 
 ## Publisher: Paul Culmsee
 
@@ -16,6 +16,8 @@ This connector uses basic auth. Contact your JIRA administrator to get a suitabl
 
 ## Known Issues and Limitations
 Pay attention to the hostname parameter. You just specify the name of your Jira instance (ie mycompany). You do NOT use a fully qualified domain name (eg mycompany.atlassian.net) 
+
+Paging uses the `nextPageToken` parameter and response value instead of the removed `startAt` parameter, and the response no longer contains a `total` count. The JQL query must be bounded (it needs at least one search restriction).
 
 This connector has only been tested and used for Jira Cloud. It is not designed to be used for on-premises deployments
 
