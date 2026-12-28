@@ -52,6 +52,7 @@ namespace SnowflakeV2CoreLogic.Controllers
             {
                 logger.LogInformation("Calling ExecuteSQLStatementAsync");
                 payload.EnsureNotNull("Execute SQL Statement payload is null. Please specify a parameter.");
+                payload.statement!.EnsureNotWhiteSpace("SQL statement");
 
                 var headerParameters = ExtractParametersFromHeader(Request.Headers);
 

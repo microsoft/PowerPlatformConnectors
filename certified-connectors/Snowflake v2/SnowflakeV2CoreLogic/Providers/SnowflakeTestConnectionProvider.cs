@@ -54,8 +54,15 @@ namespace SnowflakeV2CoreLogic.Providers
                     return new HttpResponseMessage(HttpStatusCode.OK);
                 }
 
-                // Try and query the schema table for Serivce Principal auth
-                await snowflakeDBOperations.GetInformationSchemaAsync(connParam, "GET testconnection").ConfigureAwait(true);
+                if (connParam.AuthenticationType == AuthenticationType.AADFirstPartyDelegated)
+                {
+                    await this.snowflakeDBOperations.TestConnectionProbeAsync(connParam, "GET testconnection").ConfigureAwait(false);
+                }
+                else
+                {
+                    // Try and query the schema table for Serivce Principal auth
+                    await this.snowflakeDBOperations.GetInformationSchemaAsync(connParam, "GET testconnection").ConfigureAwait(true);
+                }
                 logger.LogInformation("Test connection succeeded");
                 return new HttpResponseMessage(HttpStatusCode.OK);
             }

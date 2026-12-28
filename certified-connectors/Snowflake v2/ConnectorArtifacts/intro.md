@@ -35,6 +35,9 @@ To know more about Virtual network, please check [Virtual Network support overvi
     ![Blocked List](./assets/blocked-list.png)
 1. Ensure that the `login_name` and roles are correctly set in the Snowflake account. This can be checked via Admin Tab > Users and Roles > Select a user and Edit the user details. <br /> 
     ![User Details](./assets/user-details.png)
+9. The existing customer-owned service-principal and delegated authentication choices remain supported. The additional `oauthFirstPartyDelegated` choice signs users in with Microsoft-owned client app `26131a7c-d8af-4452-b26c-2582ae2d695e`, requesting v1 tokens for the separate resource `api://1452b725-bd1d-4738-b72a-51996b50c1a9`; customers do not supply a client ID or secret. Its connections are nonshareable, and only the server is required at connection creation. Database, warehouse, role, and schema can be supplied by operations.
+
+    Configure Snowflake External OAuth to trust the token's issuing tenant and the unchanged resource audience `1452b725-bd1d-4738-b72a-51996b50c1a9`, not the new client app ID. Map the token's `upn` to the matching Snowflake user's `LOGIN_NAME` or `EMAIL_ADDRESS`; Snowflake still enforces the user's role grants.
 
 ## Configuration Steps
 
