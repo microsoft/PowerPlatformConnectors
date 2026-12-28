@@ -2,7 +2,7 @@
   "swagger": "2.0",
   "info": {
     "title": "NatureLM-Idun-5-MoE",
-    "description": "Azure AI Foundry Agent Service (OpenAI responses protocol) connector for a Foundry-hosted research agent. The connector is tenant-agnostic: supply your own Foundry resource, project, and agent names via the connection parameters.",
+    "description": "Invokes a Microsoft Foundry research agent through the Agent Service OpenAI Responses protocol. Supply the Foundry resource, project, and agent names when you create a connection.",
     "version": "1.0.1",
     "contact": {
       "name": "Connector Support",
@@ -11,44 +11,65 @@
   },
   "host": "your-foundry-resource.services.ai.azure.com",
   "basePath": "/api/projects/your-project/agents/your-agent/endpoint/protocols/openai",
-  "schemes": ["https"],
-  "consumes": ["application/json"],
-  "produces": ["application/json"],
+  "schemes": [
+    "https"
+  ],
+  "consumes": [
+    "application/json"
+  ],
+  "produces": [
+    "application/json"
+  ],
   "paths": {
     "/responses": {
       "post": {
         "operationId": "CreateResponse",
         "summary": "Invoke the research agent",
-        "description": "Send a prompt to the agent via the OpenAI responses protocol. The 'model' field MUST be 'model-router'.",
+        "description": "Sends a prompt to the Foundry agent through the OpenAI Responses protocol and returns the agent response.",
+        "x-ms-visibility": "important",
         "parameters": [
           {
             "name": "api-version",
             "in": "query",
             "required": true,
             "type": "string",
-            "default": "2025-05-15-preview",
-            "x-ms-summary": "API version"
+            "default": "2025-11-15-preview",
+            "x-ms-summary": "API version",
+            "description": "The Microsoft Foundry Agent Service OpenAI Responses protocol version.",
+            "x-ms-visibility": "internal"
           },
           {
             "name": "body",
             "in": "body",
             "required": true,
+            "x-ms-summary": "Request body",
+            "description": "The request payload that contains the model name and the prompt to send to the agent.",
             "schema": {
               "type": "object",
-              "required": ["model", "input"],
+              "required": [
+                "model",
+                "input"
+              ],
               "properties": {
                 "model": {
                   "type": "string",
-                  "description": "Must be 'model-router' (not the agent name).",
-                  "default": "model-router"
+                  "default": "model-router",
+                  "x-ms-summary": "Model",
+                  "description": "The model router name that must be set to model-router when the agent is specified in the URL path.",
+                  "x-ms-visibility": "important"
                 },
                 "input": {
                   "type": "string",
-                  "description": "The user prompt to send to the agent."
+                  "x-ms-summary": "Input",
+                  "description": "The user prompt to send to the agent.",
+                  "x-ms-visibility": "important"
                 },
                 "max_output_tokens": {
                   "type": "integer",
-                  "default": 256
+                  "default": 256,
+                  "x-ms-summary": "Max output tokens",
+                  "description": "The maximum number of tokens that the agent can generate in the response.",
+                  "x-ms-visibility": "advanced"
                 }
               }
             }
@@ -56,11 +77,103 @@
         ],
         "responses": {
           "200": {
-            "description": "Agent response (OpenAI responses schema).",
-            "schema": { "type": "object" }
+            "description": "The agent returned a completed OpenAI Responses payload.",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "x-ms-summary": "ID",
+                  "description": "The unique identifier of the response object."
+                },
+                "object": {
+                  "type": "string",
+                  "x-ms-summary": "Object",
+                  "description": "The object type of the payload, which is typically response."
+                },
+                "created_at": {
+                  "type": "integer",
+                  "format": "int64",
+                  "x-ms-summary": "Created at",
+                  "description": "The Unix timestamp that indicates when the response was created."
+                },
+                "status": {
+                  "type": "string",
+                  "x-ms-summary": "Status",
+                  "description": "The status of the response, such as completed or failed."
+                },
+                "model": {
+                  "type": "string",
+                  "x-ms-summary": "Model",
+                  "description": "The model that generated the response."
+                },
+                "output": {
+                  "type": "array",
+                  "x-ms-summary": "Output",
+                  "description": "The list of output items returned by the agent.",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "x-ms-summary": "Type",
+                        "description": "The type of the output item, such as message."
+                      },
+                      "role": {
+                        "type": "string",
+                        "x-ms-summary": "Role",
+                        "description": "The role of the output item, such as assistant."
+                      },
+                      "content": {
+                        "type": "array",
+                        "x-ms-summary": "Content",
+                        "description": "The content parts that belong to the output item.",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "x-ms-summary": "Type",
+                              "description": "The type of the content part, such as output text."
+                            },
+                            "text": {
+                              "type": "string",
+                              "x-ms-summary": "Text",
+                              "description": "The text generated by the agent for this content part."
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "usage": {
+                  "type": "object",
+                  "x-ms-summary": "Usage",
+                  "description": "The token usage counts for the request and the response.",
+                  "properties": {
+                    "input_tokens": {
+                      "type": "integer",
+                      "x-ms-summary": "Input tokens",
+                      "description": "The number of tokens consumed by the input prompt."
+                    },
+                    "output_tokens": {
+                      "type": "integer",
+                      "x-ms-summary": "Output tokens",
+                      "description": "The number of tokens generated in the response."
+                    },
+                    "total_tokens": {
+                      "type": "integer",
+                      "x-ms-summary": "Total tokens",
+                      "description": "The total number of tokens used by the request and the response."
+                    }
+                  }
+                }
+              }
+            }
           },
           "400": {
-            "description": "Invalid payload (e.g. model != model-router)."
+            "description": "The request payload is invalid because a required field is missing or the model value is not model-router."
           }
         }
       }
@@ -76,8 +189,9 @@
         "x-ms-parameter-location": "client",
         "defaultValue": "your-foundry-resource",
         "required": true,
-        "description": "The Azure AI Foundry resource host name, e.g. contoso-resource.",
-        "x-ms-summary": "Foundry resource name"
+        "description": "The Azure AI Foundry resource host name without the services.ai.azure.com suffix.",
+        "x-ms-summary": "Foundry resource name",
+        "x-ms-visibility": "important"
       },
       {
         "name": "projectName",
@@ -86,7 +200,8 @@
         "defaultValue": "your-project",
         "required": true,
         "description": "The Foundry project that hosts the agent.",
-        "x-ms-summary": "Foundry project name"
+        "x-ms-summary": "Foundry project name",
+        "x-ms-visibility": "important"
       },
       {
         "name": "agentName",
@@ -94,8 +209,9 @@
         "x-ms-parameter-location": "client",
         "defaultValue": "your-agent",
         "required": true,
-        "description": "The Foundry agent exposed via the connector.",
-        "x-ms-summary": "Agent name"
+        "description": "The Foundry agent that this connection invokes.",
+        "x-ms-summary": "Agent name",
+        "x-ms-visibility": "important"
       }
     ]
   }
