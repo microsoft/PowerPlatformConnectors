@@ -1,4 +1,4 @@
-# ALVAO
+﻿# ALVAO
 
 ALVAO provides a powerful and very extensive REST API. Using this API, you can automate processes related to Asset Management objects and Service Desk tickets.
 
