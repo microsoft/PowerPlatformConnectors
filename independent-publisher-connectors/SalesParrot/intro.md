@@ -79,8 +79,6 @@ official [SalesParrot API Documentation](https://salesparrot.com/docs/api).
 
 ## Authentication
 
-## Authentication
-
 This connector uses API key authentication. The API key is
 transmitted through the `Authorization` HTTP header using
 the Bearer authentication scheme.
