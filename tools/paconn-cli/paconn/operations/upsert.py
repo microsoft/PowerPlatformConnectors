@@ -124,7 +124,7 @@ def upsert(powerapps_rp, settings, client_secret, is_update, overwrite_settings)
         properties[_DISPLAY_NAME] = openapi_definition[_INFO][_TITLE]
 
     # Add description
-    properties[_DESCRIPTION] = openapi_definition[_INFO][_DESCRIPTION]
+    properties[_DESCRIPTION] = openapi_definition.get(_INFO, {}).get(_DESCRIPTION, "")
 
     # Validate Open API Definition
     powerapps_rp.validate_connector(
