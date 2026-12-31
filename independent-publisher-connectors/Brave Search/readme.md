@@ -24,4 +24,4 @@ Retrieve the results of a suggestions web query.
 Retrieve the results of a spellchecked web query.
 
 ## Known Issues and Limitations
-There are no known issues at this time.
+For the Search web action, UI Language (`ui_lang`) takes a Brave market code in the format `<language_code>-<country_code>` (for example, `en-US` or `ja-JP`). Search Language (`search_lang`) takes a language code (for example, `en` or `ja`), and Country (`country`) takes a country code (for example, `US` or `JP`).
