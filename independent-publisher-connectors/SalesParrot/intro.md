@@ -26,7 +26,6 @@ The SalesParrot connector addresses these challenges by providing a low-code int
 
 ## Key Capabilities
 
-- Computes deterministic decisions from business data
 - Creates, retrieves, updates and deletes sales leads.
 - Supports bulk lead creation and automated lead enrichment.
 - Manages lead tags, statuses and segmentation.
