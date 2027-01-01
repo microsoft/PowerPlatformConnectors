@@ -1,0 +1,1044 @@
+{
+  "swagger": "2.0",
+  "info": {
+    "title": "Federal Register (Independent Publisher)",
+    "description": "The Federal Register is the daily journal of the United States government. Search rules, proposed rules, notices and presidential documents, check documents on public inspection before they are published, and look up issuing agencies.",
+    "version": "1.0",
+    "contact": {
+      "name": "Sam Timothy",
+      "email": "samt@sysfleets.com",
+      "url": "https://www.sysfleets.com"
+    }
+  },
+  "host": "www.federalregister.gov",
+  "basePath": "/api/v1",
+  "schemes": [
+    "https"
+  ],
+  "consumes": [],
+  "produces": [
+    "application/json"
+  ],
+  "paths": {
+    "/documents.json": {
+      "get": {
+        "operationId": "SearchDocuments",
+        "summary": "Search documents",
+        "description": "Search Federal Register documents published since 1994 by keyword, agency, document type and date.",
+        "x-ms-visibility": "important",
+        "parameters": [
+          {
+            "name": "conditions[term]",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "x-ms-summary": "Search Term",
+            "description": "Full text search term, for example artificial intelligence.",
+            "x-ms-visibility": "important"
+          },
+          {
+            "name": "conditions[agencies][]",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "x-ms-summary": "Agency",
+            "description": "Agency slug, for example federal-deposit-insurance-corporation.",
+            "x-ms-dynamic-values": {
+              "operationId": "ListAgencies",
+              "value-path": "slug",
+              "value-title": "name"
+            },
+            "x-ms-visibility": "important"
+          },
+          {
+            "name": "conditions[type][]",
+            "in": "query",
+            "required": false,
+            "x-ms-summary": "Document Type",
+            "description": "Type of document.",
+            "x-ms-visibility": "important",
+            "type": "string",
+            "enum": [
+              "RULE",
+              "PRORULE",
+              "NOTICE",
+              "PRESDOCU"
+            ],
+            "x-ms-enum-values": [
+              {
+                "value": "RULE",
+                "displayName": "Rule"
+              },
+              {
+                "value": "PRORULE",
+                "displayName": "Proposed Rule"
+              },
+              {
+                "value": "NOTICE",
+                "displayName": "Notice"
+              },
+              {
+                "value": "PRESDOCU",
+                "displayName": "Presidential Document"
+              }
+            ]
+          },
+          {
+            "name": "conditions[publication_date][gte]",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "x-ms-summary": "Published On or After",
+            "description": "Earliest publication date (YYYY-MM-DD).",
+            "format": "date"
+          },
+          {
+            "name": "conditions[publication_date][lte]",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "x-ms-summary": "Published On or Before",
+            "description": "Latest publication date (YYYY-MM-DD).",
+            "format": "date"
+          },
+          {
+            "name": "conditions[effective_date][gte]",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "x-ms-summary": "Effective On or After",
+            "description": "Earliest effective date (YYYY-MM-DD).",
+            "format": "date",
+            "x-ms-visibility": "advanced"
+          },
+          {
+            "name": "conditions[effective_date][lte]",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "x-ms-summary": "Effective On or Before",
+            "description": "Latest effective date (YYYY-MM-DD).",
+            "format": "date",
+            "x-ms-visibility": "advanced"
+          },
+          {
+            "name": "conditions[significant]",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "x-ms-summary": "Significant Only",
+            "description": "Set to 1 to return only significant rules under Executive Order 12866.",
+            "enum": [
+              "0",
+              "1"
+            ],
+            "x-ms-visibility": "advanced"
+          },
+          {
+            "name": "conditions[docket_id]",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "x-ms-summary": "Docket ID",
+            "description": "Agency docket number.",
+            "x-ms-visibility": "advanced"
+          },
+          {
+            "name": "conditions[regulation_id_number]",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "x-ms-summary": "RIN",
+            "description": "Regulation Identifier Number, for example 3064-AF93.",
+            "x-ms-visibility": "advanced"
+          },
+          {
+            "name": "order",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "x-ms-summary": "Order",
+            "description": "Sort order. Default is relevance.",
+            "enum": [
+              "relevance",
+              "newest",
+              "oldest",
+              "executive_order_number"
+            ],
+            "x-ms-visibility": "advanced"
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "x-ms-summary": "Results Per Page",
+            "description": "Number of results per page, up to 1000. Default is 20.",
+            "format": "int32",
+            "x-ms-visibility": "advanced"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "x-ms-summary": "Page",
+            "description": "Page number to return.",
+            "format": "int32",
+            "x-ms-visibility": "advanced"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Matching documents",
+            "schema": {
+              "$ref": "#/definitions/DocumentSearchResponse"
+            }
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "default": {
+            "description": "Unexpected error"
+          }
+        }
+      }
+    },
+    "/documents/{document_number}.json": {
+      "get": {
+        "operationId": "GetDocument",
+        "summary": "Get document",
+        "description": "Get the full details of one Federal Register document, including effective date, comment deadline, dockets and CFR references.",
+        "x-ms-visibility": "important",
+        "parameters": [
+          {
+            "name": "document_number",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "x-ms-summary": "Document Number",
+            "description": "Federal Register document number, for example 2026-12345.",
+            "x-ms-url-encoding": "single"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Document details",
+            "schema": {
+              "$ref": "#/definitions/Document"
+            }
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "default": {
+            "description": "Unexpected error"
+          }
+        }
+      }
+    },
+    "/public-inspection-documents.json": {
+      "get": {
+        "operationId": "SearchPublicInspection",
+        "summary": "Search public inspection documents",
+        "description": "Search documents on public inspection, which are available to view before they are published in the Federal Register.",
+        "parameters": [
+          {
+            "name": "conditions[available_on]",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "x-ms-summary": "Available On",
+            "description": "Public inspection date (YYYY-MM-DD). Leave blank for the current issue.",
+            "format": "date"
+          },
+          {
+            "name": "conditions[term]",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "x-ms-summary": "Search Term",
+            "description": "Full text search term."
+          },
+          {
+            "name": "conditions[agencies][]",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "x-ms-summary": "Agency",
+            "description": "Agency slug, for example federal-deposit-insurance-corporation.",
+            "x-ms-dynamic-values": {
+              "operationId": "ListAgencies",
+              "value-path": "slug",
+              "value-title": "name"
+            }
+          },
+          {
+            "name": "conditions[type][]",
+            "in": "query",
+            "required": false,
+            "x-ms-summary": "Document Type",
+            "description": "Type of document.",
+            "type": "string",
+            "enum": [
+              "RULE",
+              "PRORULE",
+              "NOTICE",
+              "PRESDOCU"
+            ],
+            "x-ms-enum-values": [
+              {
+                "value": "RULE",
+                "displayName": "Rule"
+              },
+              {
+                "value": "PRORULE",
+                "displayName": "Proposed Rule"
+              },
+              {
+                "value": "NOTICE",
+                "displayName": "Notice"
+              },
+              {
+                "value": "PRESDOCU",
+                "displayName": "Presidential Document"
+              }
+            ]
+          },
+          {
+            "name": "conditions[special_filing]",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "x-ms-summary": "Special Filing",
+            "description": "Set to 1 for special filings or 0 for regular filings.",
+            "enum": [
+              "0",
+              "1"
+            ],
+            "x-ms-visibility": "advanced"
+          },
+          {
+            "name": "conditions[docket_id]",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "x-ms-summary": "Docket ID",
+            "description": "Agency docket number.",
+            "x-ms-visibility": "advanced"
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "x-ms-summary": "Results Per Page",
+            "description": "Number of results per page.",
+            "format": "int32",
+            "x-ms-visibility": "advanced"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "x-ms-summary": "Page",
+            "description": "Page number to return.",
+            "format": "int32",
+            "x-ms-visibility": "advanced"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Matching public inspection documents",
+            "schema": {
+              "$ref": "#/definitions/PublicInspectionResponse"
+            }
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "default": {
+            "description": "Unexpected error"
+          }
+        }
+      }
+    },
+    "/public-inspection-documents/current.json": {
+      "get": {
+        "operationId": "GetCurrentPublicInspection",
+        "summary": "Get current public inspection documents",
+        "description": "Get all documents currently on public inspection, usually scheduled for publication the next business day.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Current public inspection documents",
+            "schema": {
+              "$ref": "#/definitions/PublicInspectionResponse"
+            }
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "default": {
+            "description": "Unexpected error"
+          }
+        }
+      }
+    },
+    "/agencies": {
+      "get": {
+        "operationId": "ListAgencies",
+        "summary": "List agencies",
+        "description": "List all agencies that publish in the Federal Register, with the slug used to filter searches.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "All agencies",
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/AgencyDetail"
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "default": {
+            "description": "Unexpected error"
+          }
+        }
+      }
+    },
+    "/agencies/{slug}": {
+      "get": {
+        "operationId": "GetAgency",
+        "summary": "Get agency",
+        "description": "Get details for one agency.",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "x-ms-summary": "Agency",
+            "description": "Agency slug, for example federal-deposit-insurance-corporation.",
+            "x-ms-dynamic-values": {
+              "operationId": "ListAgencies",
+              "value-path": "slug",
+              "value-title": "name"
+            },
+            "x-ms-url-encoding": "single"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Agency details",
+            "schema": {
+              "$ref": "#/definitions/AgencyDetail"
+            }
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "default": {
+            "description": "Unexpected error"
+          }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "Agency": {
+      "type": "object",
+      "properties": {
+        "raw_name": {
+          "type": "string",
+          "description": "Agency name as printed in the document.",
+          "x-ms-summary": "Raw Name"
+        },
+        "name": {
+          "type": "string",
+          "description": "Agency display name.",
+          "x-ms-summary": "Agency Name"
+        },
+        "id": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Agency ID.",
+          "x-ms-summary": "Agency ID",
+          "x-nullable": true
+        },
+        "url": {
+          "type": "string",
+          "description": "Agency page on FederalRegister.gov.",
+          "x-ms-summary": "Agency URL"
+        },
+        "json_url": {
+          "type": "string",
+          "description": "Agency API URL.",
+          "x-ms-summary": "Agency JSON URL"
+        },
+        "parent_id": {
+          "description": "Parent agency ID, if any.",
+          "x-ms-summary": "Parent ID",
+          "x-nullable": true
+        },
+        "slug": {
+          "type": "string",
+          "description": "Agency slug used to filter searches.",
+          "x-ms-summary": "Agency Slug"
+        }
+      }
+    },
+    "DocumentSummary": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Document title.",
+          "x-ms-summary": "Title"
+        },
+        "type": {
+          "type": "string",
+          "description": "Document type: Rule, Proposed Rule, Notice or Presidential Document.",
+          "x-ms-summary": "Type"
+        },
+        "abstract": {
+          "type": "string",
+          "description": "Short summary of the document.",
+          "x-ms-summary": "Abstract"
+        },
+        "document_number": {
+          "type": "string",
+          "description": "Federal Register document number.",
+          "x-ms-summary": "Document Number"
+        },
+        "html_url": {
+          "type": "string",
+          "description": "Document page on FederalRegister.gov.",
+          "x-ms-summary": "HTML URL"
+        },
+        "pdf_url": {
+          "type": "string",
+          "description": "Official PDF.",
+          "x-ms-summary": "PDF URL"
+        },
+        "public_inspection_pdf_url": {
+          "type": "string",
+          "description": "PDF from the public inspection desk.",
+          "x-ms-summary": "Public Inspection PDF URL"
+        },
+        "publication_date": {
+          "type": "string",
+          "description": "Publication date (YYYY-MM-DD).",
+          "x-ms-summary": "Publication Date"
+        },
+        "agencies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Agency"
+          },
+          "description": "Agencies that issued the document.",
+          "x-ms-summary": "Agencies"
+        },
+        "excerpts": {
+          "type": "string",
+          "description": "Matching text excerpts for the search term.",
+          "x-ms-summary": "Excerpts"
+        }
+      }
+    },
+    "Document": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Document title.",
+          "x-ms-summary": "Title"
+        },
+        "type": {
+          "type": "string",
+          "description": "Document type: Rule, Proposed Rule, Notice or Presidential Document.",
+          "x-ms-summary": "Type"
+        },
+        "subtype": {
+          "type": "string",
+          "description": "Presidential document subtype, if any.",
+          "x-ms-summary": "Subtype"
+        },
+        "action": {
+          "type": "string",
+          "description": "Action taken, for example Final rule.",
+          "x-ms-summary": "Action"
+        },
+        "abstract": {
+          "type": "string",
+          "description": "Short summary of the document.",
+          "x-ms-summary": "Abstract"
+        },
+        "dates": {
+          "type": "string",
+          "description": "Dates text from the document.",
+          "x-ms-summary": "Dates"
+        },
+        "document_number": {
+          "type": "string",
+          "description": "Federal Register document number.",
+          "x-ms-summary": "Document Number"
+        },
+        "citation": {
+          "type": "string",
+          "description": "Federal Register citation, for example 91 FR 12345.",
+          "x-ms-summary": "Citation"
+        },
+        "publication_date": {
+          "type": "string",
+          "description": "Publication date (YYYY-MM-DD).",
+          "x-ms-summary": "Publication Date"
+        },
+        "effective_on": {
+          "type": "string",
+          "description": "Date the rule takes effect (YYYY-MM-DD).",
+          "x-ms-summary": "Effective On"
+        },
+        "comments_close_on": {
+          "type": "string",
+          "description": "Date the comment period closes (YYYY-MM-DD).",
+          "x-ms-summary": "Comments Close On"
+        },
+        "comment_url": {
+          "type": "string",
+          "description": "Link to submit a comment on Regulations.gov.",
+          "x-ms-summary": "Comment URL"
+        },
+        "signing_date": {
+          "type": "string",
+          "description": "Signing date for presidential documents.",
+          "x-ms-summary": "Signing Date"
+        },
+        "significant": {
+          "type": "boolean",
+          "description": "Whether the rule is significant under Executive Order 12866.",
+          "x-ms-summary": "Significant",
+          "x-nullable": true
+        },
+        "agencies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Agency"
+          },
+          "description": "Agencies that issued the document.",
+          "x-ms-summary": "Agencies"
+        },
+        "docket_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Docket IDs.",
+          "x-ms-summary": "Docket IDs"
+        },
+        "regulation_id_numbers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Regulation Identifier Numbers (RIN).",
+          "x-ms-summary": "RINs"
+        },
+        "topics": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "CFR index topics.",
+          "x-ms-summary": "Topics"
+        },
+        "cfr_references": {
+          "type": "array",
+          "description": "Code of Federal Regulations parts affected.",
+          "x-ms-summary": "CFR References",
+          "items": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "integer",
+                "format": "int32",
+                "description": "CFR title number.",
+                "x-ms-summary": "CFR Title",
+                "x-nullable": true
+              },
+              "part": {
+                "description": "CFR part number.",
+                "x-ms-summary": "CFR Part"
+              },
+              "chapter": {
+                "description": "CFR chapter.",
+                "x-ms-summary": "CFR Chapter"
+              },
+              "citation_url": {
+                "type": "string",
+                "description": "eCFR link.",
+                "x-ms-summary": "Citation URL"
+              }
+            }
+          }
+        },
+        "executive_order_number": {
+          "type": "string",
+          "description": "Executive order number, if any.",
+          "x-ms-summary": "Executive Order Number"
+        },
+        "volume": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Federal Register volume.",
+          "x-ms-summary": "Volume",
+          "x-nullable": true
+        },
+        "start_page": {
+          "type": "integer",
+          "format": "int32",
+          "description": "First page.",
+          "x-ms-summary": "Start Page",
+          "x-nullable": true
+        },
+        "end_page": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Last page.",
+          "x-ms-summary": "End Page",
+          "x-nullable": true
+        },
+        "page_length": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Number of pages.",
+          "x-ms-summary": "Page Length",
+          "x-nullable": true
+        },
+        "html_url": {
+          "type": "string",
+          "description": "Document page on FederalRegister.gov.",
+          "x-ms-summary": "HTML URL"
+        },
+        "pdf_url": {
+          "type": "string",
+          "description": "Official PDF.",
+          "x-ms-summary": "PDF URL"
+        },
+        "body_html_url": {
+          "type": "string",
+          "description": "Full text as HTML.",
+          "x-ms-summary": "Body HTML URL"
+        },
+        "raw_text_url": {
+          "type": "string",
+          "description": "Full text as plain text.",
+          "x-ms-summary": "Raw Text URL"
+        },
+        "full_text_xml_url": {
+          "type": "string",
+          "description": "Full text as XML.",
+          "x-ms-summary": "Full Text XML URL"
+        },
+        "regulations_dot_gov_url": {
+          "type": "string",
+          "description": "Regulations.gov page.",
+          "x-ms-summary": "Regulations.gov URL"
+        },
+        "json_url": {
+          "type": "string",
+          "description": "Document API URL.",
+          "x-ms-summary": "JSON URL"
+        }
+      }
+    },
+    "PublicInspectionDocument": {
+      "type": "object",
+      "properties": {
+        "document_number": {
+          "type": "string",
+          "description": "Document number.",
+          "x-ms-summary": "Document Number"
+        },
+        "title": {
+          "type": "string",
+          "description": "Document title.",
+          "x-ms-summary": "Title"
+        },
+        "type": {
+          "type": "string",
+          "description": "Document type.",
+          "x-ms-summary": "Type"
+        },
+        "filing_type": {
+          "type": "string",
+          "description": "Regular or special filing.",
+          "x-ms-summary": "Filing Type"
+        },
+        "agencies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Agency"
+          },
+          "description": "Agencies.",
+          "x-ms-summary": "Agencies"
+        },
+        "agency_names": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Agency names.",
+          "x-ms-summary": "Agency Names"
+        },
+        "docket_numbers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Docket numbers.",
+          "x-ms-summary": "Docket Numbers"
+        },
+        "toc_subject": {
+          "type": "string",
+          "description": "Table of contents subject.",
+          "x-ms-summary": "TOC Subject"
+        },
+        "toc_doc": {
+          "type": "string",
+          "description": "Table of contents entry.",
+          "x-ms-summary": "TOC Doc"
+        },
+        "editorial_note": {
+          "type": "string",
+          "description": "Editorial note, if any.",
+          "x-ms-summary": "Editorial Note"
+        },
+        "filed_at": {
+          "type": "string",
+          "description": "Date and time filed.",
+          "x-ms-summary": "Filed At"
+        },
+        "publication_date": {
+          "type": "string",
+          "description": "Scheduled publication date (YYYY-MM-DD).",
+          "x-ms-summary": "Publication Date"
+        },
+        "num_pages": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Number of pages.",
+          "x-ms-summary": "Pages",
+          "x-nullable": true
+        },
+        "pdf_url": {
+          "type": "string",
+          "description": "Public inspection PDF.",
+          "x-ms-summary": "PDF URL"
+        },
+        "pdf_updated_at": {
+          "type": "string",
+          "description": "PDF last updated.",
+          "x-ms-summary": "PDF Updated At"
+        },
+        "html_url": {
+          "type": "string",
+          "description": "Public inspection page.",
+          "x-ms-summary": "HTML URL"
+        },
+        "raw_text_url": {
+          "type": "string",
+          "description": "Plain text.",
+          "x-ms-summary": "Raw Text URL"
+        },
+        "json_url": {
+          "type": "string",
+          "description": "API URL.",
+          "x-ms-summary": "JSON URL"
+        }
+      }
+    },
+    "AgencyDetail": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Agency ID.",
+          "x-ms-summary": "Agency ID",
+          "x-nullable": true
+        },
+        "name": {
+          "type": "string",
+          "description": "Agency name.",
+          "x-ms-summary": "Agency Name"
+        },
+        "short_name": {
+          "type": "string",
+          "description": "Short name or acronym.",
+          "x-ms-summary": "Short Name"
+        },
+        "slug": {
+          "type": "string",
+          "description": "Slug used to filter searches.",
+          "x-ms-summary": "Agency Slug"
+        },
+        "description": {
+          "type": "string",
+          "description": "Agency description.",
+          "x-ms-summary": "Description"
+        },
+        "parent_id": {
+          "description": "Parent agency ID, if any.",
+          "x-ms-summary": "Parent ID",
+          "x-nullable": true
+        },
+        "child_ids": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "description": "Child agency IDs.",
+          "x-ms-summary": "Child IDs"
+        },
+        "child_slugs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Child agency slugs.",
+          "x-ms-summary": "Child Slugs"
+        },
+        "agency_url": {
+          "type": "string",
+          "description": "Agency website.",
+          "x-ms-summary": "Agency Website"
+        },
+        "url": {
+          "type": "string",
+          "description": "Agency page on FederalRegister.gov.",
+          "x-ms-summary": "FederalRegister.gov URL"
+        },
+        "recent_articles_url": {
+          "type": "string",
+          "description": "API URL for the agency's recent documents.",
+          "x-ms-summary": "Recent Articles URL"
+        },
+        "json_url": {
+          "type": "string",
+          "description": "Agency API URL.",
+          "x-ms-summary": "JSON URL"
+        }
+      }
+    },
+    "DocumentSearchResponse": {
+      "type": "object",
+      "properties": {
+        "description": {
+          "type": "string",
+          "description": "Description of the search.",
+          "x-ms-summary": "Description"
+        },
+        "count": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Total matching documents (capped at 10,000).",
+          "x-ms-summary": "Count",
+          "x-nullable": true
+        },
+        "total_pages": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Total pages.",
+          "x-ms-summary": "Total Pages",
+          "x-nullable": true
+        },
+        "next_page_url": {
+          "type": "string",
+          "description": "URL of the next page.",
+          "x-ms-summary": "Next Page URL"
+        },
+        "results": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/DocumentSummary"
+          },
+          "description": "Matching documents.",
+          "x-ms-summary": "Results"
+        }
+      }
+    },
+    "PublicInspectionResponse": {
+      "type": "object",
+      "properties": {
+        "count": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Number of documents.",
+          "x-ms-summary": "Count",
+          "x-nullable": true
+        },
+        "regular_filings_updated_at": {
+          "type": "string",
+          "description": "When regular filings were last updated.",
+          "x-ms-summary": "Regular Filings Updated At"
+        },
+        "special_filings_updated_at": {
+          "type": "string",
+          "description": "When special filings were last updated.",
+          "x-ms-summary": "Special Filings Updated At"
+        },
+        "results": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/PublicInspectionDocument"
+          },
+          "description": "Documents.",
+          "x-ms-summary": "Results"
+        }
+      }
+    }
+  },
+  "parameters": {},
+  "responses": {},
+  "securityDefinitions": {},
+  "security": [],
+  "tags": [],
+  "x-ms-connector-metadata": [
+    {
+      "propertyName": "Website",
+      "propertyValue": "https://www.federalregister.gov"
+    },
+    {
+      "propertyName": "Privacy policy",
+      "propertyValue": "https://www.federalregister.gov/reader-aids/government-policy-and-ofr-procedures/privacy"
+    },
+    {
+      "propertyName": "Categories",
+      "propertyValue": "Data;Productivity"
+    }
+  ]
+}
